@@ -6,7 +6,7 @@ import pytest
 from openpyxl import load_workbook
 
 from src.siberman.draw import service
-from src.siberman.draw.chances import MAIN_COLUMNS, READY_COLUMN, external_start_bonus
+from src.siberman.draw.chances import MAIN_COLUMNS, READY_COLUMN, build_workbook, external_start_bonus
 from src.siberman.draw.importer import COL_CITY, COL_EXTRA, COL_TOTAL, EXTRA_COLS, parse_applicants
 from src.siberman import external_starts
 from src.siberman.persons.linking import plain_key
@@ -139,6 +139,29 @@ def test_chance_draft_writes_external_values_and_requires_review_for_unverified_
     review_rows = list(load_workbook(BytesIO(data), data_only=True)["Проверка расчёта"].values)
     relay_review = next(row for row in review_rows if row[2] == EXTRA_COLS["starts_relay"])
     assert "ПОДТВЕРЖДЕНО: в анкете 2, по БД 1" in relay_review[6]
+
+
+def test_chance_draft_totals_are_visible_in_preview_and_remain_formulas():
+    base = dict(format="individual", fio="Тестов Алексей", gender="M", city="Красноярск", entry_id=1,
+                issues=[], extras={key: 0 for key in EXTRA_COLS})
+    ready = dict(base, extras={**base["extras"], "starts_individual": 2, "is_local": 1})
+    pending = dict(base, entry_id=2, fio="Примеров Иван",
+                   extras={**base["extras"], "race_24h": None})
+    data = build_workbook([ready, pending])
+    preview = load_workbook(BytesIO(data), data_only=True).active
+    editable = load_workbook(BytesIO(data), data_only=False).active
+    extra_col = MAIN_COLUMNS.index(COL_EXTRA) + 1
+    total_col = MAIN_COLUMNS.index(COL_TOTAL) + 1
+
+    assert preview.cell(2, extra_col).value == 3
+    assert preview.cell(2, total_col).value == 4
+    assert preview.cell(3, extra_col).value is None
+    assert preview.cell(3, total_col).value is None
+    assert editable.cell(2, extra_col).data_type == "f"
+    assert editable.cell(2, total_col).data_type == "f"
+    applicants, errors = parse_applicants(data)
+    assert [applicant["entry_id"] for applicant in applicants] == [1]
+    assert len(errors) == 1 and "Примеров Иван" in errors[0]
 
 
 def test_archive_balance_starts_at_zero_and_waits_for_paid_race_result():

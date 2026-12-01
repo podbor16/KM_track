@@ -1,6 +1,8 @@
 """Подготовка непишущего в БД черновика шансов жеребьёвки Siberman."""
 import io
 import json
+import re
+import zipfile
 from collections.abc import Set
 from datetime import date
 from pathlib import Path
@@ -188,10 +190,12 @@ def build_workbook(rows: list[dict]) -> bytes:
     last_bonus = get_column_letter(max(bonus_columns.values()))
     extra_col = MAIN_COLUMNS.index(COL_EXTRA) + 1
     total_col = MAIN_COLUMNS.index(COL_TOTAL) + 1
+    cached_totals: dict[str, int] = {}
     for item in rows:
         checks = item.get("issues", [])
         extras = item["extras"]
-        complete = not checks and all(as_count(extras.get(k)) is not None for k in EXTRA_COLS)
+        bonus_values = [as_count(extras.get(k)) for k in EXTRA_COLS]
+        complete = not checks and all(value is not None for value in bonus_values)
         values = {
             COL_FORMAT: "Эстафетная команда" if item["format"] == "relay" else "Индивидуальное участие",
             COL_NAME: item["fio"], COL_SEX: {"M": "Мужской", "F": "Женский"}.get(item.get("gender"), ""),
@@ -216,6 +220,10 @@ def build_workbook(rows: list[dict]) -> bytes:
         total_cell = ws.cell(row=row_no, column=total_col)
         total_cell.value = f'=IF(ISNUMBER({extra_cell.coordinate}),{extra_cell.coordinate}+1,"")'
         total_cell.comment = Comment("Один базовый шанс плюс сумма дополнительных шансов.", "KM_track")
+        if all(value is not None for value in bonus_values):
+            extra_total = sum(bonus_values)
+            cached_totals[extra_cell.coordinate] = extra_total
+            cached_totals[total_cell.coordinate] = extra_total + 1
         ready_cell = ws.cell(row=row_no, column=MAIN_COLUMNS.index(READY_COLUMN) + 1)
         ready_cell.fill = ready_fill if complete else bad_fill
         ready_cell.comment = Comment(
@@ -264,4 +272,24 @@ def build_workbook(rows: list[dict]) -> bytes:
     wb.calculation.fullCalcOnLoad = True
     buf = io.BytesIO()
     wb.save(buf)
-    return buf.getvalue()
+    return _cache_formula_results(buf.getvalue(), cached_totals)
+
+
+def _cache_formula_results(workbook: bytes, values: dict[str, int]) -> bytes:
+    """Store preview values alongside formulas; Excel still recalculates edits on open."""
+    if not values:
+        return workbook
+    source = io.BytesIO(workbook)
+    target = io.BytesIO()
+    with zipfile.ZipFile(source) as incoming, zipfile.ZipFile(target, "w") as outgoing:
+        outgoing.comment = incoming.comment
+        for member in incoming.infolist():
+            content = incoming.read(member.filename)
+            if member.filename == "xl/worksheets/sheet1.xml":
+                for coordinate, value in values.items():
+                    pattern = rb'(<c r="' + re.escape(coordinate.encode("ascii")) + rb'"[^>]*><f>[^<]*</f><v>)(</v></c>)'
+                    content, count = re.subn(pattern, lambda match: match[1] + str(value).encode("ascii") + match[2], content)
+                    if count != 1:
+                        raise ValueError(f"Не удалось сохранить результат формулы в {coordinate}")
+            outgoing.writestr(member, content)
+    return target.getvalue()
