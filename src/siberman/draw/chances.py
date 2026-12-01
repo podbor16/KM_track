@@ -287,8 +287,12 @@ def _cache_formula_results(workbook: bytes, values: dict[str, int]) -> bytes:
             content = incoming.read(member.filename)
             if member.filename == "xl/worksheets/sheet1.xml":
                 for coordinate, value in values.items():
-                    pattern = rb'(<c r="' + re.escape(coordinate.encode("ascii")) + rb'"[^>]*><f>[^<]*</f><v>)(</v></c>)'
-                    content, count = re.subn(pattern, lambda match: match[1] + str(value).encode("ascii") + match[2], content)
+                    pattern = (rb'(<c r="' + re.escape(coordinate.encode("ascii")) +
+                               rb'"[^>]*><f>[^<]*</f>)(?:<v></v>|<v\s*/>)(</c>)')
+                    content, count = re.subn(
+                        pattern, lambda match: match[1] + b"<v>" + str(value).encode("ascii") + b"</v>" + match[2],
+                        content,
+                    )
                     if count != 1:
                         raise ValueError(f"Не удалось сохранить результат формулы в {coordinate}")
             outgoing.writestr(member, content)
