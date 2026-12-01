@@ -7,7 +7,7 @@ const table = document.getElementById('table');
 const DNF_STAGE = { swim: 'плавание', bike_day1: 'вело, 1 день', bike_day2: 'вело, 2 день', run: 'бег' };
 
 function personKey(r) { return r.person_id ? 'p' + r.person_id : 'n' + hallNorm(`${r.surname} ${r.name}`); }
-function fio(r) { return hallEsc(`${r.surname} ${r.name}`); }
+function fio(r) { return `<span class="person-name">${hallEsc(`${r.surname} ${r.name}`)}</span>`; }
 function outcome(r) { return r.status === 'dsq' ? 'DSQ' : 'DNF' + (r.dnf_stage ? ` (${DNF_STAGE[r.dnf_stage] || hallEsc(r.dnf_stage)})` : ''); }
 
 function matches(names, bib) {
@@ -41,18 +41,18 @@ function pickIndividual() {
 
 function renderIndividual() {
   const { fin, out } = pickIndividual(), abs = tab === 'abs', cols = abs ? 8 : 7;
-  const sex = r => abs ? `<td><span class="sx ${r.gender === 'F' ? 'f' : 'm'}">${r.gender === 'F' ? 'Ж' : 'М'}</span></td>` : '';
+  const sex = r => abs ? `<td class="sex"><span class="sx ${r.gender === 'F' ? 'f' : 'm'}">${r.gender === 'F' ? 'Ж' : 'М'}</span></td>` : '';
   const rec = r => r.record ? `<span class="rec">${abs && r.record === 'F' ? 'рекорд Ж' : 'рекорд'}</span>` : '';
   const medal = r => r.medal ? `<span class="dot" style="background:${r.medal.color}" title="${hallEsc(r.medal.name)}"></span>` : '';
   const found = r => matches([`${r.surname} ${r.name}`], r.bib);
-  const row = r => `<tr><td>${r.place}</td><td class="num">${hallEsc(r.bib)}</td>
-    <td class="l">${hallAthlete(r.slug, fio(r))}${rec(r)}</td>${sex(r)}<td class="city">${hallEsc(r.city)}</td>
-    <td>${hallCard(r.bib, r.year, '<b>' + hallTime(r.time_s) + '</b>')}</td><td>${r.year}</td><td>${medal(r)}${r.finish_no}</td></tr>`;
-  const dnf = r => `<tr class="dnf"><td>—</td><td class="num">${hallEsc(r.bib)}</td>
-    <td class="l">${hallAthlete(r.slug, fio(r))}</td>${sex(r)}<td class="city">${hallEsc(r.city)}</td>
-    <td>${hallCard(r.bib, r.year, outcome(r))}</td><td>${r.year}</td><td></td></tr>`;
+  const row = r => `<tr class="rating-entry individual-entry"><td class="rank">${r.place}</td><td class="num bib">${hallEsc(r.bib)}</td>
+    <td class="l name">${hallAthlete(r.slug, fio(r))}${rec(r)}</td>${sex(r)}<td class="city">${hallEsc(r.city)}</td>
+    <td class="time">${hallCard(r.bib, r.year, '<b>' + hallTime(r.time_s) + '</b>')}</td><td class="year">${r.year}</td><td class="finish">${medal(r)}${r.finish_no}</td></tr>`;
+  const dnf = r => `<tr class="rating-entry individual-entry dnf"><td class="rank">—</td><td class="num bib">${hallEsc(r.bib)}</td>
+    <td class="l name">${hallAthlete(r.slug, fio(r))}</td>${sex(r)}<td class="city">${hallEsc(r.city)}</td>
+    <td class="time">${hallCard(r.bib, r.year, outcome(r))}</td><td class="year">${r.year}</td><td class="finish"></td></tr>`;
   const f = fin.filter(found), o = out.filter(found);
-  let html = `<tr><th>Место</th><th class="num">№</th><th class="l">Участник</th>${abs ? '<th>Пол</th>' : ''}
+  let html = `<tr class="heading"><th>Место</th><th class="num">№</th><th class="l">Участник</th>${abs ? '<th>Пол</th>' : ''}
     <th class="city">Город</th><th>Время</th><th>Год</th><th>Финиш №</th></tr>`;
   html += f.map(row).join('') || `<tr><td colspan="${cols}" class="state-msg">Никого не нашлось</td></tr>`;
   if (o.length) html += `<tr class="sec"><td colspan="${cols}">Не финишировали</td></tr>` + o.map(dnf).join('');
@@ -60,7 +60,7 @@ function renderIndividual() {
 }
 
 function memberLine(m) {
-  return `<span class="lbl">${HALL_STAGE[m.stage] || ''}</span>${hallAthlete(m.slug, hallEsc(`${m.surname} ${m.name}`))}`;
+  return `<span class="stage-member"><span class="lbl">${HALL_STAGE[m.stage] || ''}</span><span class="person-name">${hallAthlete(m.slug, hallEsc(`${m.surname} ${m.name}`))}</span></span>`;
 }
 
 function renderRelay() {
@@ -71,13 +71,13 @@ function renderRelay() {
   const found = r => matches([r.team, ...r.members.map(m => `${m.surname} ${m.name}`)], r.bib);
   const name = r => hallCard(r.bib, r.year, `<b>${r.team ? '«' + hallEsc(r.team) + '»' : 'Команда №' + hallEsc(r.bib)}</b>`);
   const rec = r => r.record ? '<span class="rec">рекорд</span>' : '';
-  const row = r => `<tr><td>${r.place}</td><td class="num">${hallEsc(r.bib)}</td><td class="l">${name(r)}${rec(r)}</td>
-    <td class="stage">${r.members.map(memberLine).join('<br>')}</td>
-    <td>${hallCard(r.bib, r.year, '<b>' + hallTime(r.time_s) + '</b>')}</td><td>${r.year}</td></tr>`;
-  const dnf = r => `<tr class="dnf"><td>—</td><td class="num">${hallEsc(r.bib)}</td><td class="l">${name(r)}</td>
-    <td class="stage">${r.members.map(memberLine).join('<br>')}</td><td>${r.status === 'dsq' ? 'DSQ' : 'DNF'}</td><td>${r.year}</td></tr>`;
+  const row = r => `<tr class="rating-entry relay-entry"><td class="rank">${r.place}</td><td class="num bib">${hallEsc(r.bib)}</td><td class="l name">${name(r)}${rec(r)}</td>
+    <td class="stage">${r.members.map(memberLine).join('')}</td>
+    <td class="time">${hallCard(r.bib, r.year, '<b>' + hallTime(r.time_s) + '</b>')}</td><td class="year">${r.year}</td></tr>`;
+  const dnf = r => `<tr class="rating-entry relay-entry dnf"><td class="rank">—</td><td class="num bib">${hallEsc(r.bib)}</td><td class="l name">${name(r)}</td>
+    <td class="stage">${r.members.map(memberLine).join('')}</td><td class="time">${r.status === 'dsq' ? 'DSQ' : 'DNF'}</td><td class="year">${r.year}</td></tr>`;
   const f = fin.filter(found), o = out.filter(found);
-  let html = '<tr><th>Место</th><th class="num">№</th><th class="l">Команда</th><th class="l">Состав</th><th>Время</th><th>Год</th></tr>';
+  let html = '<tr class="heading"><th>Место</th><th class="num">№</th><th class="l">Команда</th><th class="l">Состав</th><th>Время</th><th>Год</th></tr>';
   html += f.map(row).join('') || '<tr><td colspan="6" class="state-msg">Никого не нашлось</td></tr>';
   if (o.length) html += '<tr class="sec"><td colspan="6">Не финишировали</td></tr>' + o.map(dnf).join('');
   table.innerHTML = html;

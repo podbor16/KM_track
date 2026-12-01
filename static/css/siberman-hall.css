@@ -41,7 +41,9 @@ th { color: var(--muted); font-weight: 300; font-size: 13px; }
 .dnf td { color: var(--subtle); }
 .dnf a { color: var(--subtle); border-color: var(--subtle); }
 .stage { text-align: left; font-size: 14px; line-height: 1.45; }
-.stage .lbl { display: inline-block; width: 78px; color: var(--muted); font-size: 12px; }
+.rating-table .person-name { display: inline-block; white-space: nowrap; }
+.stage-member { display: flex; align-items: baseline; gap: 6px; }
+.stage .lbl { flex: 0 0 78px; color: var(--muted); font-size: 12px; }
 .state-msg { padding: 24px; text-align: center; color: var(--muted); }
 /* таблица рекордов */
 .records td, .records th { border: 1px solid var(--line); vertical-align: top; font-size: 14px; }
@@ -135,11 +137,49 @@ th { color: var(--muted); font-weight: 300; font-size: 13px; }
 .ath td.old { color: var(--muted); }
 @media (max-width: 640px) {
   .hall { padding: 12px 8px; }
+  .rating-table, .rating-table tbody { display: block; width: 100%; }
+  .rating-table .heading { display: none; }
+  .rating-table .rating-entry {
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto;
+    column-gap: 12px; padding: 12px 6px; border-top: 1px solid var(--line);
+  }
+  .rating-table .rating-entry td { border: 0; padding: 0; text-align: left; }
+  .rating-table .rating-entry .name { grid-column: 1 / -1; grid-row: 1; min-width: 0; margin-bottom: 6px; overflow-x: auto; }
+  .rating-table .relay-entry .stage { grid-column: 1 / -1; grid-row: 2; margin-bottom: 8px; overflow-x: auto; }
+  .rating-table .rating-entry .rank { grid-column: 1; grid-row: 3; }
+  .rating-table .rating-entry .bib { grid-column: 2; grid-row: 3; }
+  .rating-table .rating-entry .time { grid-column: 3; grid-row: 3; text-align: right; white-space: nowrap; }
+  .rating-table .rating-entry .year { grid-column: 4; grid-row: 3; }
+  .rating-table .individual-entry .sex { grid-column: 4; grid-row: 1; text-align: right; }
+  .rating-table .individual-entry .name { grid-column: 1 / 4; }
+  .rating-table .individual-entry .finish { grid-column: 1 / -1; grid-row: 3; color: var(--muted); }
+  .rating-table .individual-entry .finish:not(:empty)::before { content: 'Финиш № '; }
+  .rating-table .individual-entry .rank,
+  .rating-table .individual-entry .bib,
+  .rating-table .individual-entry .time,
+  .rating-table .individual-entry .year { grid-row: 2; }
+  .rating-table .relay-entry .rank::before,
+  .rating-table .individual-entry .rank::before { content: 'Место '; color: var(--muted); }
+  .rating-table .rating-entry .bib::before { content: '№ '; color: var(--muted); }
+  .rating-table .sec, .rating-table .sec td { display: block; width: 100%; box-sizing: border-box; }
+  .rating-table .sec td { padding: 8px; }
+  .rating-table .state-msg { display: block; }
+  .pop table, .pop tbody { display: block; width: 100%; }
+  .pop .history-entry {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px; padding: 8px 0; border-top: 1px solid var(--line);
+  }
+  .pop .history-entry td { border: 0; padding: 0; }
+  .pop .history-holder { grid-column: 1 / -1; grid-row: 1; min-width: 0; overflow-x: auto; white-space: nowrap; }
+  .pop .history-time { grid-column: 1; grid-row: 2; }
+  .pop .history-year { grid-column: 2; grid-row: 2; }
+  .pop .history-gain { grid-column: 1; grid-row: 3; }
+  .pop .history-state { grid-column: 2; grid-row: 3; text-align: right; }
   td, th { padding: 6px 2px; font-size: 13px; }
   th { font-size: 12px; }
   .dot { margin-right: 3px; }
   .stage, td.l b { font-size: 12px; }
-  .stage .lbl { width: 58px; font-size: 11px; }
+  .stage .lbl { font-size: 11px; }
   .city { display: none; }
   .search { min-width: 0; flex: 1 1 100%; }
   .desk { display: none; }

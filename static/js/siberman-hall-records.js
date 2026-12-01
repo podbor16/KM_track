@@ -104,9 +104,10 @@ async function openHistory(key, anchor) {
   try {
     const list = await hallLoad(`/api/siberman/hall/records/history?cell=${encodeURIComponent(key)}`);
     if (seq !== popSeq) return;                      // открыли другую клетку или закрыли окно
-    const rows = list.slice().reverse().map((e, i) => `<tr><td><b>${hallTime(e.time_s)}</b></td><td>${holderHtml(e, key)}</td>
-      <td>${e.year}</td><td class="gain">${e.delta_s ? '−' + hallTime(e.delta_s) : ''}</td>
-      <td class="team">${i === 0 ? 'текущий' : e.delta_s == null ? 'первый' : ''}</td></tr>`).join('');
+    const rows = list.slice().reverse().map((e, i) => `<tr class="history-entry"><td class="history-time"><b>${hallTime(e.time_s)}</b></td>
+      <td class="history-holder">${holderHtml(e, key)}</td><td class="history-year">${e.year}</td>
+      <td class="gain history-gain">${e.delta_s ? '−' + hallTime(e.delta_s) : ''}</td>
+      <td class="team history-state">${i === 0 ? 'текущий' : e.delta_s == null ? 'первый' : ''}</td></tr>`).join('');
     document.getElementById('pop-body').outerHTML = `<table>${rows}</table>`;
   } catch (err) {
     if (seq !== popSeq) return;
