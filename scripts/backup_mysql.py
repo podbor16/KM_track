@@ -261,6 +261,38 @@ def capture_local(storage, config):
     return bundle
 
 
+def local_backup_due(storage, expected_uuid, now=None):
+    """The daily task captures once after Monday 19:00, retrying on later days if needed."""
+    now = now or datetime.now().astimezone()
+    monday = (now - timedelta(days=now.weekday())).replace(hour=19, minute=0, second=0, microsecond=0)
+    if now < monday:
+        monday -= timedelta(days=7)
+    root = storage / "mysql-dev"
+    if root.resolve() != root:
+        raise BackupError("Каталог mysql-dev должен находиться внутри storage.")
+    if not root.is_dir():
+        return True
+    for bundle in root.iterdir():
+        if (not bundle.is_dir() or bundle.resolve() != bundle
+                or not re.fullmatch(r"\d{8}T\d{12}Z", bundle.name)):
+            continue
+        try:
+            manifest = verify_dump(bundle)
+            excel = manifest["excel"]
+            path = bundle / DEV_EXCEL_NAME
+            captured = datetime.fromisoformat(manifest["captured_at"])
+            if (manifest["source_uuid"] == expected_uuid
+                    and captured >= monday.astimezone(timezone.utc)
+                    and excel["file"] == DEV_EXCEL_NAME
+                    and path.resolve() == path
+                    and path.stat().st_size == excel["size_bytes"]
+                    and digest(path) == excel["sha256"]):
+                return False
+        except (BackupError, OSError, ValueError, KeyError, TypeError, EOFError, zlib.error):
+            continue
+    return True
+
+
 def export_dev_excel(bundle, user, password, expected_uuid):
     import mysql.connector
     from openpyxl import Workbook
@@ -519,7 +551,7 @@ def restore(storage, config, source, manifest, slot):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for command in ("capture", "capture-local", "pickup-rows", "dev", "recover"):
+    for command in ("capture", "capture-local", "capture-local-if-due", "pickup-rows", "dev", "recover"):
         subparser = subparsers.add_parser(command)
         subparser.add_argument("--config", required=True, type=Path)
         if command == "pickup-rows":
@@ -532,15 +564,21 @@ def main(argv=None):
     args = parser.parse_args(argv)
     storage, config = None, None
     try:
-        section = "local_backup" if args.command == "capture-local" else "mysql"
+        section = "local_backup" if args.command in ("capture-local", "capture-local-if-due") else "mysql"
         storage, config = read_config(args.config, section)
         if args.command == "capture":
             capture(storage, config)
-        elif args.command == "capture-local":
-            bundle = capture_local(storage, config)
-            log_local(storage, f"OK {bundle.name}")
-            report_local(storage, config, bundle=bundle)
-            print(f"Снимок локальной базы сохранён: {bundle.name}")
+        elif args.command in ("capture-local", "capture-local-if-due"):
+            if args.command == "capture-local-if-due" and not local_backup_due(
+                storage, str(UUID(config["server_uuid"]))
+            ):
+                log_local(storage, "SKIP verified backup since Monday 19:00")
+                print("Проверенная еженедельная копия уже есть.")
+            else:
+                bundle = capture_local(storage, config)
+                log_local(storage, f"OK {bundle.name}")
+                report_local(storage, config, bundle=bundle)
+                print(f"Снимок локальной базы сохранён: {bundle.name}")
         elif args.command == "pickup-rows":
             pickup_rows(storage, config, args.output)
         elif args.command == "dev":
@@ -553,16 +591,16 @@ def main(argv=None):
             source = args.bundle.resolve()
             restore(storage, config, source, verify_dump(source), "recovery")
     except BackupError as exc:
-        if args.command == "capture-local" and storage is not None:
+        if args.command in ("capture-local", "capture-local-if-due") and storage is not None:
             try:
-                log_local(storage, "ERROR backup failed")
+                log_local(storage, f"ERROR backup failed: {exc}")
             except OSError:
                 pass
             report_local(storage, config)
         print(f"MySQL: {exc}", file=sys.stderr)
         return 1
     except (KeyError, TypeError, ValueError, OSError, EOFError, zlib.error):
-        if args.command == "capture-local" and storage is not None:
+        if args.command in ("capture-local", "capture-local-if-due") and storage is not None:
             try:
                 log_local(storage, "ERROR invalid config or I/O")
             except OSError:
