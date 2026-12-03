@@ -27,7 +27,7 @@ from src.common import ntfy
 from src.config import settings
 from src.analytics.db_connection_optimized import get_pooled_connection
 from src.analytics.db_results import recompute_duplicate_flag
-from src.krasmarafon.services.tilda_webhook import transform_tilda_payload
+from src.krasmarafon.services.tilda_webhook import transform_tilda_payload, is_crm_only_order
 
 router = APIRouter(prefix="/webhook", tags=["webhook"])
 _log = logging.getLogger(__name__)
@@ -70,6 +70,11 @@ async def tilda_webhook(token: str, request: Request):
 
     try:
         data = process_tilda_body(body, received_at)
+    except CrmOnlyPayload:
+        if spool_file:
+            _spool_ignore(spool_file)
+        _log.info("tilda_webhook: заказ Рождественского полумарафона 2027 оставлен только в Tilda CRM")
+        return JSONResponse({"ok": True, "ignored": True})
     except BadPayload as e:
         _log.error(f"tilda_webhook: ошибка трансформации: {e}", exc_info=True)
         if spool_file:
@@ -107,6 +112,10 @@ class BadPayload(Exception):
     """Тело не превращается в заявку — повтор не поможет (в отличие от ошибок БД)."""
 
 
+class CrmOnlyPayload(Exception):
+    """Заявка на событие, которое пользователь хранит только в Tilda CRM."""
+
+
 class SaveFailed(Exception):
     """Заявка разобрана, но не записана (БД) — data нужна для уведомления."""
 
@@ -118,6 +127,8 @@ class SaveFailed(Exception):
 def process_tilda_body(body: dict, received_at: datetime) -> dict:
     """Заявка из тела вебхука -> leads. Повтор безопасен: уже записанную заявку
     (тот же transaction_id/order_id и ФИ на том же событии) не дублирует."""
+    if is_crm_only_order(body):
+        raise CrmOnlyPayload
     try:
         data = transform_tilda_payload(body, first_race_date, received_at.date())
     except Exception as e:
@@ -229,6 +240,13 @@ def _spool_fail(path: Path) -> None:
     path.replace(failed / path.name)
 
 
+def _spool_ignore(path: Path) -> None:
+    """Сохранить полученное тело для сверки с CRM, исключив из повтора."""
+    ignored = SPOOL_DIR / "ignored"
+    ignored.mkdir(parents=True, exist_ok=True)
+    path.replace(ignored / path.name)
+
+
 def replay_spool(min_age_s: int = REPLAY_MIN_AGE_S) -> dict:
     """Повторить необработанные заявки из спула (лидер-воркер, каждые 5 минут)."""
     done = {"replayed": 0, "failed": 0, "oldest_failed_age_s": 0}
@@ -250,6 +268,10 @@ def replay_spool(min_age_s: int = REPLAY_MIN_AGE_S) -> dict:
             recovered.append(rec.get("lead") or lead_summary(data=data))
             _log.info(f"tilda_webhook: повтор из спула {path.name} — {data.get('surname')} {data.get('name')}, "
                       f"event={data.get('event_name')} {data.get('event_year')}")
+        except CrmOnlyPayload:
+            _spool_ignore(path)
+            done["ignored"] = done.get("ignored", 0) + 1
+            _log.info("tilda_webhook: заказ Рождественского полумарафона 2027 из спула оставлен только в Tilda CRM")
         except BadPayload as e:
             _spool_fail(path)
             done["bad"] = done.get("bad", 0) + 1

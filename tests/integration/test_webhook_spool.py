@@ -1,4 +1,6 @@
 """Вебхук Tilda не теряет заявки: спул на диске + повтор (27.09.2026 три заявки ушли в «db error» с HTTP 200)."""
+import json
+from urllib.parse import urlencode
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -49,6 +51,33 @@ def test_bad_payload_goes_to_failed_not_retried(spool):
         r = post()
     assert r.json()["error"] == "transform failed"
     assert not list(spool.glob("*.json")) and len(list((spool / "failed").glob("*.json"))) == 1
+
+
+def test_christmas_2027_order_stays_out_of_db_and_is_preserved(spool):
+    body = urlencode({"payment": json.dumps({"products": [
+        "Рождественский полумарафон 2027 (07.01.2027, 5km) x 1 = 500"
+    ]}, ensure_ascii=False)})
+    with patch(f"{W}.transform_tilda_payload") as transform, \
+         patch(f"{W}._insert_lead") as insert:
+        r = post(body)
+    assert r.status_code == 200 and r.json() == {"ok": True, "ignored": True}
+    transform.assert_not_called()
+    insert.assert_not_called()
+    assert not list(spool.glob("*.json"))
+    assert len(list((spool / "ignored").glob("*.json"))) == 1
+
+
+def test_spooled_christmas_2027_order_is_excluded_from_retries(spool):
+    body = {"payment": json.dumps({"products": [
+        "Рождественский полумарафон 2027 (07.01.2027, 5km) x 1 = 500"
+    ]}, ensure_ascii=False)}
+    webhook.spool_save(urlencode(body).encode(), "application/x-www-form-urlencoded", webhook.datetime(2026, 12, 3))
+    with patch(f"{W}._insert_lead") as insert:
+        result = webhook.replay_spool(min_age_s=0)
+    assert result["ignored"] == 1 and result["failed"] == 0
+    insert.assert_not_called()
+    assert not list(spool.glob("*.json"))
+    assert len(list((spool / "ignored").glob("*.json"))) == 1
 
 
 def test_tilda_test_ping_not_spooled(spool):

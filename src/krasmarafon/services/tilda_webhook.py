@@ -256,6 +256,19 @@ def parse_payment(payment_raw):
     return result
 
 
+def is_crm_only_order(body: dict) -> bool:
+    """Заказы Рождественского полумарафона 2027 остаются только в Tilda CRM.
+
+    Не пропускаем смешанную корзину: если в ней есть другой товар, её нужно
+    разобрать вручную, чтобы не потерять заявку нужного нам события.
+    """
+    products = parse_payment(body.get("payment", ""))["products_raw"]
+    if not isinstance(products, list) or not products:
+        return False
+    return all(str(product).strip().casefold().startswith("рождественский полумарафон 2027")
+               for product in products)
+
+
 def transform_tilda_payload(body: dict, first_race_date=None, purchased_on=None) -> dict:
     """first_race_date/purchased_on — уточнение года по дате покупки
     (resolve_event_year); без них — год из parse_products()."""

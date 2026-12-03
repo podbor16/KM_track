@@ -5,8 +5,24 @@ from src.krasmarafon.services.tilda_webhook import (
     normalize_name,
     parse_products,
     parse_payment,
+    is_crm_only_order,
     transform_tilda_payload,
 )
+
+
+def test_crm_only_order_requires_all_products_to_be_christmas_2027():
+    import json
+
+    christmas = "Рождественский полумарафон 2027 (07.01.2027, 5km) x 1 = 500"
+    other = "7 км Снежная семерка 2026 (snow7-2026) x 1 = 500"
+
+    def body(products):
+        return {"payment": json.dumps({"products": products})}
+
+    assert is_crm_only_order(body([christmas]))
+    assert not is_crm_only_order(body([christmas, other]))
+    assert not is_crm_only_order(body([other]))
+    assert not is_crm_only_order(body([]))
 
 
 def test_decode_from_db_format_simple():
