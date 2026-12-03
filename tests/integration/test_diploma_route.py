@@ -36,6 +36,27 @@ def _fake_rows():
 
 
 class TestDiplomaRoute:
+    def test_snow7_2026_uses_background_and_two_rank_rows(self, client):
+        from src.config.event_loader import load_events_cached
+
+        rows = [{
+            **_fake_rows()[0],
+            'category': 'Ж40-44',
+            'rank_absolute': 4,
+            'rank_sex': 2,
+            'rank_category': 1,
+            'event_name': 'Снежная семерка',
+        }]
+        with patch('src.config.settings.EVENTS', {'snow7': load_events_cached()['snow7']}), \
+             patch('src.krasmarafon.routers.pages.event_is_public', return_value=True), \
+             patch('src.krasmarafon.services.diploma_service.get_race_results_by_event_id', return_value=rows):
+            r = client.get('/diploma/119/101')
+        assert r.status_code == 200
+        assert '/static/images/diplomas/snow7/7km/background.png' in r.text
+        assert '<span>Абсолют</span><span>4</span>' in r.text
+        assert '<span>Женщины</span><span>2</span>' in r.text
+        assert '<span>Ж40-44</span>' not in r.text
+
     def test_diploma_200_for_configured_event_and_existing_bib(self, client):
         with patch('src.config.settings.EVENTS', {'women7': _fake_event()}), \
              patch('src.krasmarafon.services.diploma_service.get_race_results_by_event_id', return_value=_fake_rows()):

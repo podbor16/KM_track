@@ -14,6 +14,12 @@ distances:
     db_event_id: 119
     tracked: true
     has_start_list: true
+    diploma:
+      background: "static/images/diplomas/snow7/7km/background.png"
+      width_px: 1080
+      height_px: 1960
+      name_box: {top: 46.43, left: 9.44, width: 81.30, height: 15.92}
+      ranks_box: {top: 65.31, left: 9.44, width: 81.30, height: 16.02}
     checkpoint_distances: [0, 7.0]
     checkpoints:
       - {name: "Старт", distance_km: 0.0, lat: 56.029141, lon: 92.946724}

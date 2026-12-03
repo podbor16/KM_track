@@ -79,6 +79,19 @@ def test_get_diploma_data_shows_sex_row_when_mixed_gender_event():
     assert data['show_sex_rank'] is True
 
 
+def test_snow7_2026_shows_absolute_and_sex_without_category():
+    rows = [_row('101', 'female', rank_abs=2, rank_sex=1,
+                 rank_abs_gun=4, rank_sex_gun=2,
+                 category='Ж40-44', event_name='Снежная семерка')]
+    with patch('src.krasmarafon.services.diploma_service.get_race_results_by_event_id', return_value=rows):
+        data = get_diploma_data(event_id=119, bib='101')
+    assert data['rank_absolute'] == 4
+    assert data['rank_sex'] == 2
+    assert data['sex_label'] == 'Женщины'
+    assert data['show_sex_rank'] is True
+    assert data['show_category_rank'] is False
+
+
 def test_get_diploma_data_status_check_accepts_typo_variant():
     """'fifnished' — реальное значение в данных (см. athlete-profile.html), должно приниматься как финишировавший."""
     rows = [_row('101', 'female', status='fifnished', time_s=1576)]

@@ -99,7 +99,11 @@ def get_diploma_data(event_id: int, bib: str) -> Optional[dict]:
 
     sexes = {str(r.get('sex')).strip().lower() for r in rows if r.get('sex')}
     categories = {str(r.get('category')).strip() for r in rows if r.get('category')}
-    show_category_rank = not all(_is_gender_only_category(c) for c in categories) if categories else False
+    # Снежная 2026 (7 км): два зачёта — абсолют и пол. Поле category из
+    # хронометража не должно добавлять третью строку на сертификат.
+    is_snow7_2026 = event_id == 119
+    show_category_rank = (not all(_is_gender_only_category(c) for c in categories)
+                          if categories else False) and not is_snow7_2026
 
     # Общее правило: время — чистое (net/clean), место — официальное
     # (gun-based). Осознанное решение пользователя: эти дипломы не для
@@ -127,6 +131,6 @@ def get_diploma_data(event_id: int, bib: str) -> Optional[dict]:
         'rank_sex': rank_sex,
         'rank_category': rank_category,
         'sex_label': _gender_label(target.get('sex')),
-        'show_sex_rank': len(sexes) > 1,
+        'show_sex_rank': len(sexes) > 1 or is_snow7_2026,
         'show_category_rank': show_category_rank,
     }, target.get('pd_refused'))
