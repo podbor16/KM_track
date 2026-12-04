@@ -91,7 +91,7 @@ def test_applicant_summary_returns_contacts_for_the_selected_row_only(monkeypatc
         {"id": 2, "surname": "Второй", "name": "Тест", "entry_id": 102},
     ]
     contacts = {1: {"email": "first@example.invalid", "phone": "+7 000 000-00-01"},
-                2: {"email": "second@example.invalid", "phone": "+7 000 000-00-02"}}
+                2: {"email": "second@example.invalid", "phone": "+7 000 000-00-02", "tranid": "private"}}
     conn = Mock()
     billing = Mock(return_value=contacts)
     monkeypatch.setattr(service, "_connect", lambda: conn)
@@ -104,7 +104,7 @@ def test_applicant_summary_returns_contacts_for_the_selected_row_only(monkeypatc
     monkeypatch.setattr(service, "_billing_contacts", billing)
 
     summary = service.applicant_summary(2028, 2)
-    assert summary["contacts"] == contacts[2]
+    assert summary["contacts"] == {"email": contacts[2]["email"], "phone": contacts[2]["phone"]}
     billing.assert_called_once_with(conn, 2028, applicants)
 
 

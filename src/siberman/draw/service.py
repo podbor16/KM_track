@@ -420,7 +420,8 @@ def applicant_summary(year: int, applicant_id: int) -> dict:
         suggestions = pdb.search_persons(conn, f"{a['surname']} {clean_name}") if not a.get("entry_id") else []
         people = list(pdb.get_persons(conn, [p["id"] for p in suggestions]).values())
         audit = ddb.load_audit(conn, year, applicant_id)
-        contacts = _billing_contacts(conn, year, snap["applicants"]).get(applicant_id, {"email": "", "phone": ""})
+        contact = _billing_contacts(conn, year, snap["applicants"]).get(applicant_id) or {}
+        contacts = {"email": contact.get("email") or "", "phone": contact.get("phone") or ""}
     finally:
         conn.close()
     placed = placement(snap["lists"], applicant_id)
