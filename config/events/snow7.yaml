@@ -20,9 +20,11 @@ distances:
       height_px: 1960
       name_box: {top: 46.43, left: 9.44, width: 81.30, height: 15.92}
       ranks_box: {top: 65.31, left: 9.44, width: 81.30, height: 16.02}
-    checkpoint_distances: [0, 7.0]
+    checkpoint_distances: [0, 1.75, 5.25, 7.0]
     checkpoints:
       - {name: "Старт", distance_km: 0.0, lat: 56.029141, lon: 92.946724}
+      - {name: "Дальний разворот 1", distance_km: 1.75, lat: 56.038202, lon: 92.969195}
+      - {name: "Дальний разворот 2", distance_km: 5.25, lat: 56.038247, lon: 92.969211}
       - {name: "Финиш", distance_km: 7.0, lat: 56.029141, lon: 92.946724}
     gpx_file: "static/map/2026/snow7.gpx"
     event_date: "2026-12-06"
