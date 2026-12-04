@@ -33,10 +33,10 @@ distances:
       one_way_length_km: 1.75
       total_km: 7.0
     copernico:
-      race_id: null           # ← заполнить перед стартом
+      race_id: "--2026-15204"
       login: "podbor250718@gmail.com"
-      preset: "km_analytics"
-      event: "7 км"
+      preset: "km_snow7_2026"
+      event: "7 km"
 
   - distance: "2 км"
     distance_km: 2.0
