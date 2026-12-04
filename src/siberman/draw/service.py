@@ -420,6 +420,7 @@ def applicant_summary(year: int, applicant_id: int) -> dict:
         suggestions = pdb.search_persons(conn, f"{a['surname']} {clean_name}") if not a.get("entry_id") else []
         people = list(pdb.get_persons(conn, [p["id"] for p in suggestions]).values())
         audit = ddb.load_audit(conn, year, applicant_id)
+        contacts = _billing_contacts(conn, year, snap["applicants"]).get(applicant_id, {"email": "", "phone": ""})
     finally:
         conn.close()
     placed = placement(snap["lists"], applicant_id)
@@ -427,7 +428,7 @@ def applicant_summary(year: int, applicant_id: int) -> dict:
     if placed:
         row = next(r for r in snap["lists"][placed[0]] if r["applicant_id"] == applicant_id)
         where = {"category": placed[0], "position": placed[1], "round": row["round"], "created_at": row["created_at"]}
-    return {"applicant": a, "history": history, "placement": where, "audit": audit,
+    return {"applicant": a, "history": history, "placement": where, "audit": audit, "contacts": contacts,
             "people": people, "clean_name": clean_name}
 
 

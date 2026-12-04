@@ -85,6 +85,29 @@ def test_payment_export_restores_only_unambiguous_2028_contacts(monkeypatch):
     assert service._billing_contacts(None, 2029, applicants) == {2: linked}
 
 
+def test_applicant_summary_returns_contacts_for_the_selected_row_only(monkeypatch):
+    applicants = [
+        {"id": 1, "surname": "Первый", "name": "Тест", "entry_id": 101},
+        {"id": 2, "surname": "Второй", "name": "Тест", "entry_id": 102},
+    ]
+    contacts = {1: {"email": "first@example.invalid", "phone": "+7 000 000-00-01"},
+                2: {"email": "second@example.invalid", "phone": "+7 000 000-00-02"}}
+    conn = Mock()
+    billing = Mock(return_value=contacts)
+    monkeypatch.setattr(service, "_connect", lambda: conn)
+    monkeypatch.setattr(service, "_snapshot", lambda *_: {
+        "applicants": applicants, "lists": {category: [] for category in service.CATEGORIES},
+    })
+    monkeypatch.setattr(service.ddb, "linked_histories", lambda *_: {1: {}, 2: {}})
+    monkeypatch.setattr(service.pdb, "get_persons", lambda *_: {})
+    monkeypatch.setattr(service.ddb, "load_audit", lambda *_: [])
+    monkeypatch.setattr(service, "_billing_contacts", billing)
+
+    summary = service.applicant_summary(2028, 2)
+    assert summary["contacts"] == contacts[2]
+    billing.assert_called_once_with(conn, 2028, applicants)
+
+
 def test_namesake_does_not_inherit_another_persons_draw_balance():
     history = {2028: {"applicants": [{"person_id": 1, "draw_accumulated": 3}]}}
     kwargs = {"started": set(), "archive_years": set()}

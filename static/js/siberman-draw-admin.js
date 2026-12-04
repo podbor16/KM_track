@@ -261,6 +261,10 @@ async function openSummary(id) {
   try {
     const d = await api(`/applicant/${id}`);
     const a = d.applicant, h = d.history, p = d.placement;
+    const contactLine = (label, value) => value
+      ? `<div class="summary-contact"><span>${label}: <span class="contact-value">${esc(value)}</span></span>
+           <button type="button" class="btn-small" data-copy="${esc(value)}" onclick="copyText(this.dataset.copy)">Копировать</button></div>`
+      : `<div>${label}: —</div>`;
     const yrs = arr => (arr.length ? arr.join(', ') : '—');
     const who = a.format === 'relay' ? 'эстафета (капитан)' : (a.gender === 'M' ? 'мужчина' : 'женщина');
     const options = d.people.map(person => `<option value="${person.id}"${person.id === a.person_id ? ' selected' : ''}>
@@ -278,6 +282,9 @@ async function openSummary(id) {
     $('summary-body').innerHTML = `
       <h3>${esc(fio(a))}${a.is_wildcard ? ' <span class="wc">WC</span>' : ''}</h3>
       <div>${esc(a.city)} · ${who} · ${POOL[a.pool]}</div>
+      <h4>Контакты</h4>
+      ${contactLine('E-mail', d.contacts?.email)}
+      ${contactLine('Телефон', d.contacts?.phone)}
       <h4>Шансы: ${a.chances}</h4>
       <div>заявка 1 · старты лично ${a.starts_individual} · старты в эстафете ${a.starts_relay} · накопленные за жеребьёвки ${a.draw_accumulated}
         <span class="muted">(обнуляются после выигрыша)</span> · местный ${a.is_local} · Дуатлон 222 ${a.duathlon_222} · 24 часа ${a.race_24h} · тату ${a.tattoo}</div>
