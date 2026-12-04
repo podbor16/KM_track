@@ -43,6 +43,18 @@ jobs:
             git -C /opt/km_track checkout -B main origin/main
             chown -R km:km /opt/km_track
 
+            # Снежная семёрка 2026: две КТ дальнего разворота. Только строка
+            # события 119; загрузчик Copernico здесь не запускается.
+            snow7_state=$(mysql -u root -N -B -e "SELECT CASE WHEN event_name = 'Снежная семерка' AND event_year = 2026 AND event_date = '2026-12-06' AND event_distance = 7.0 AND checkpoint_distances = JSON_ARRAY(0, 7) THEN 'old' WHEN event_name = 'Снежная семерка' AND event_year = 2026 AND event_date = '2026-12-06' AND event_distance = 7.0 AND checkpoint_distances = JSON_ARRAY(0, 1.75, 5.25, 7) THEN 'new' ELSE 'unexpected' END FROM krasmarafon.events WHERE id = 119")
+            if [ "$snow7_state" = old ]; then
+              mysql -u root < /opt/km_track/migrations/update_snow7_2026_turnaround_checkpoints.sql
+            elif [ "$snow7_state" != new ]; then
+              echo "Snow7 event 119 differs from expected state; migration stopped"
+              exit 1
+            fi
+            snow7_after=$(mysql -u root -N -B -e "SELECT CASE WHEN event_name = 'Снежная семерка' AND event_year = 2026 AND event_date = '2026-12-06' AND event_distance = 7.0 AND checkpoint_distances = JSON_ARRAY(0, 1.75, 5.25, 7) THEN 'ok' ELSE 'unexpected' END FROM krasmarafon.events WHERE id = 119")
+            [ "$snow7_after" = ok ] || (echo "Snow7 event 119 checkpoint verification failed" && exit 1)
+
             # Применить nginx конфиг если изменился (logs/ — лог статистики /medals/stat, не в git)
             mkdir -p /opt/km_track/logs
             cp /opt/km_track/deploy/nginx.conf /etc/nginx/nginx.conf
