@@ -97,5 +97,23 @@ check('renderResultsTable() — конкретная возр. группа вы
     assert.ok(!rows[0].innerHTML.includes('Мальчики 2018 г.р.'), 'категория не должна рендериться в ячейке при активном фильтре');
 });
 
+check('Snow7 — без зачёта, анонимному только абсолютное место', () => {
+    vm.runInContext("currentEvent = 'snow7'", sandbox);
+    domStub('genderFilter').dataset.value = '';
+    sandbox.renderResultsTable([
+        { status: 'finished', surname: 'Анонимный участник', name: '', gender: '',
+          rank_absolute: 7, rank_sex: null, start_number: '48', time_gun_finish: '0:39:00' },
+        { status: 'finished', surname: 'Обычный', name: 'Участник', gender: 'Мужчина',
+          rank_absolute: 10, rank_sex: 2, start_number: '49', time_gun_finish: '0:40:00' },
+    ]);
+    assert.strictEqual(domStub('thCategory').style.display, 'none');
+    const [anonymous, ordinary] = domStub('resultsTableBody')._rows;
+    assert.ok(anonymous.innerHTML.includes('Анонимный участник'));
+    assert.ok(anonymous.innerHTML.includes('абс.'));
+    assert.ok(anonymous.innerHTML.includes('>7<'));
+    assert.ok(!anonymous.innerHTML.includes('Мужчины'));
+    assert.ok(ordinary.innerHTML.includes('>2<'), 'обычному участнику оставлено прежнее место по полу');
+});
+
 console.log(failures === 0 ? '\nALL PASSED' : `\n${failures} FAILED`);
 process.exit(failures === 0 ? 0 : 1);

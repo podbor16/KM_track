@@ -121,6 +121,7 @@ def get_diploma_data(event_id: int, bib: str) -> Optional[dict]:
     rank_absolute = target.get('rank_absolute_clean') if is_zhara else target.get('rank_absolute')
     rank_sex = target.get('rank_sex_clean') if is_zhara else target.get('rank_sex')
     rank_category = target.get('rank_category_clean') if is_zhara else target.get('rank_category')
+    refused = bool(target.get('pd_refused'))
 
     return mask_runner({
         'surname': target.get('surname'),
@@ -128,9 +129,9 @@ def get_diploma_data(event_id: int, bib: str) -> Optional[dict]:
         'category': target.get('category'),
         'time_display': format_finish_time(target.get('time_clear_finish') if has_clean else target.get('time_gun_finish')),
         'rank_absolute': rank_absolute,
-        'rank_sex': rank_sex,
-        'rank_category': rank_category,
-        'sex_label': _gender_label(target.get('sex')),
-        'show_sex_rank': len(sexes) > 1 or is_snow7_2026,
-        'show_category_rank': show_category_rank,
+        'rank_sex': None if refused else rank_sex,
+        'rank_category': None if refused else rank_category,
+        'sex_label': None if refused else _gender_label(target.get('sex')),
+        'show_sex_rank': not refused and (len(sexes) > 1 or is_snow7_2026),
+        'show_category_rank': not refused and show_category_rank,
     }, target.get('pd_refused'))

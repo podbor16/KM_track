@@ -43,7 +43,7 @@ function buildTop3Post(checkpoint, sexKey, distanceLabel) {
     // что у Siberman: bcBuildStagePost() возвращает голую строку без
     // заголовка/подписи, когда никто ещё не дошёл до отметки).
     if (top3.length === 0) {
-        return 'Нет данных для этой отметки — пока никто не финишировал.';
+        return 'Нет публичных результатов для этой отметки.';
     }
 
     const sexLabel = sexKey === 'male' ? 'Мужчины' : 'Женщины';
@@ -64,7 +64,7 @@ function buildTop3Post(checkpoint, sexKey, distanceLabel) {
     const title = `**${sexLabel}. ${titleSuffix}**`;
 
     const entries = top3.map((entry, idx) =>
-        `${idx + 1}. ${entry.full_name}\n⏱️${entry.time || ''}`
+        `${entry.place || idx + 1}. ${entry.full_name}\n⏱️${entry.time || ''}`
     );
 
     const record = BCP_COURSE_RECORDS[distanceLabel] && BCP_COURSE_RECORDS[distanceLabel][sexKey];

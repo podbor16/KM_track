@@ -90,7 +90,15 @@ check('2 записи вместо 3 — третье место не показ
 
 check('0 записей — короткое сообщение вместо всего поста', () => {
     const text = sandbox.buildTop3Post(CP_FINISH, 'female');
-    assert.strictEqual(text, 'Нет данных для этой отметки — пока никто не финишировал.');
+    assert.strictEqual(text, 'Нет публичных результатов для этой отметки.');
+});
+
+check('После скрытого участника сохраняется исходное место следующего', () => {
+    const text = sandbox.buildTop3Post({code: 'finish', top3_male: [
+        {full_name: 'Петров Пётр', time: '31:00', place: 2},
+    ]}, 'male');
+    assert.ok(text.includes('2. Петров Пётр'), text);
+    assert.ok(!text.includes('1. Петров Пётр'), text);
 });
 
 check('Мужчины vs Женщины — правильный список и заголовок', () => {

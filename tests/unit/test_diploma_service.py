@@ -218,7 +218,26 @@ def test_diploma_masks_refused():
             "rank_category": 1, "event_name": "Весна", "pd_refused": 1}]
     with patch.object(ds, "get_race_results_by_event_id", return_value=rows):
         d = ds.get_diploma_data(1, "5")
-    assert (d["surname"], d["name"]) == ("Спортсмен", "")
+    assert (d["surname"], d["name"]) == ("Анонимный участник", "")
+    assert d["rank_absolute"] == 1
+    assert d["rank_sex"] is None
+    assert d["rank_category"] is None
+    assert d["sex_label"] is None
+    assert d["show_sex_rank"] is False
+    assert d["show_category_rank"] is False
+
+
+def test_snow7_refused_diploma_keeps_only_absolute_place():
+    row = _row('101', 'female', time_s=1576, rank_abs_gun=4, rank_sex_gun=2,
+               event_name='Снежная семерка')
+    row['pd_refused'] = 1
+    with patch('src.krasmarafon.services.diploma_service.get_race_results_by_event_id', return_value=[row]):
+        data = get_diploma_data(event_id=119, bib='101')
+    assert data['rank_absolute'] == 4
+    assert data['rank_sex'] is None
+    assert data['sex_label'] is None
+    assert data['show_sex_rank'] is False
+    assert data['show_category_rank'] is False
 
 
 def test_participant_diploma_masks_refused():
@@ -230,5 +249,6 @@ def test_participant_diploma_masks_refused():
     conn.cursor.return_value = cur
     with patch.object(ds, "get_pooled_connection", return_value=conn):
         d = ds.get_participant_diploma_data(10)
-    assert (d["surname"], d["name"]) == ("Спортсмен", "")
+    assert (d["surname"], d["name"]) == ("Анонимный участник", "")
+    assert d["sex"] is None
     assert "pd_refused" in cur.execute.call_args[0][0]

@@ -249,7 +249,7 @@ async def participant_diploma_page(request: Request, lead_id: int):
         "distance": distance_cfg,
         "diploma": {
             "surname": lead["surname"], "name": lead["name"],
-            "phrase": participant_phrase(distance_cfg.diploma, lead.get("sex")),
+            "phrase": None if lead.get("pd_refused") else participant_phrase(distance_cfg.diploma, lead.get("sex")),
         },
     })
 
