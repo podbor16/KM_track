@@ -141,6 +141,20 @@ check('applyFilters() — pill "Мужчина" оставляет в filteredRu
     assert.strictEqual(filtered[0].surname, 'Иванов');
 });
 
+check('Анонимный участник виден во «Все», но отсутствует в фильтрах пола', () => {
+    resetDom();
+    const runners = [...RUNNERS_MIXED,
+        {gender: '', sex: null, surname: 'Анонимный участник', name: '', start_number: '48', rank_absolute: 3, event: '5 км'}];
+    setAllRunners(runners);
+    sandbox.populateGenderFilter(runners);
+    sandbox.setGenderFilter('');
+    assert.strictEqual(vm.runInContext('filteredRunners', sandbox).length, 3);
+    sandbox.setGenderFilter('Мужчина');
+    assert.strictEqual(vm.runInContext('filteredRunners', sandbox).length, 1);
+    sandbox.setGenderFilter('');
+    assert.strictEqual(vm.runInContext('filteredRunners', sandbox).length, 3);
+});
+
 check('getActiveRankField() — rank_absolute по умолчанию, rank_sex при выбранном поле, rank_category при выбранной возрастной группе', () => {
     resetDom();
     domStub('genderFilter').dataset.value = '';

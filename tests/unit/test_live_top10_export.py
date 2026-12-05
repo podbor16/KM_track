@@ -17,7 +17,7 @@ def test_public_top10_rebuilds_from_db_instead_of_serving_stale_file(tmp_path):
         {"full_name": "OLD NAME"}]}]}), encoding="utf-8")
     conn = MagicMock()
     conn.cursor.return_value.fetchone.return_value = {"id": 116, "event_date": date(2026, 8, 23)}
-    fresh = {"checkpoints": [{"top3_male": [{"full_name": "Спортсмен"}]}]}
+    fresh = {"checkpoints": [{"top3_male": [{"full_name": "Анонимный участник"}]}]}
     with patch("src.analytics.db_pool.get_pooled_connection", return_value=conn), \
          patch("src.krasmarafon.services.live_top10_export.build_top10_data", return_value=fresh):
         assert current_public_top10(snapshot) == fresh
@@ -75,7 +75,7 @@ def _row(surname, time_str):
     return {"surname": surname, "name": "Тест", "time_clear": timedelta(hours=h, minutes=m, seconds=s)}
 
 
-def test_build_checkpoint_returns_only_full_name_and_time():
+def test_build_checkpoint_returns_public_name_time_and_place():
     conn = MagicMock()
     cur = MagicMock()
     conn.cursor.return_value = cur
@@ -91,8 +91,8 @@ def test_build_checkpoint_returns_only_full_name_and_time():
     assert checkpoint == {
         "code": "kt1",
         "label": "КТ1 (6.0 км)",
-        "top3_male": [{"full_name": "Иванов Тест", "time": "14:14"}],
-        "top3_female": [{"full_name": "Петрова Тест", "time": "14:32"}],
+        "top3_male": [{"full_name": "Иванов Тест", "time": "14:14", "place": 1}],
+        "top3_female": [{"full_name": "Петрова Тест", "time": "14:32", "place": 1}],
     }
 
 
@@ -249,12 +249,15 @@ def test_generate_top10_json_label_format_matches_broadcast_director_request(tmp
     assert captured_labels["finish"] == "Финиш"
 
 
-def test_build_checkpoint_masks_refused():
+def test_build_checkpoint_omits_refused_from_sex_top_and_keeps_places():
     cur = MagicMock()
-    cur.fetchall.return_value = [{"surname": "Иванов", "name": "Иван", "time_clear": timedelta(minutes=30),
-                                  "pd_refused": 1}]
+    cur.fetchall.side_effect = [[
+        {"surname": "Иванов", "name": "Иван", "time_clear": timedelta(minutes=30), "pd_refused": 1},
+        {"surname": "Петров", "name": "Пётр", "time_clear": timedelta(minutes=31), "pd_refused": 0},
+    ], []]
     conn = MagicMock()
     conn.cursor.return_value = cur
     cp = _build_checkpoint(conn, 1, code="finish", label="Финиш", time_col="time_clear_finish")
-    assert cp["top3_male"][0]["full_name"] == "Спортсмен"
+    assert cp["top3_male"] == [{"full_name": "Петров Пётр", "time": "31:00", "place": 2}]
+    assert cp["top3_female"] == []
     assert "pd_refused" in cur.execute.call_args[0][0]

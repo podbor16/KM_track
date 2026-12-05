@@ -82,8 +82,10 @@ def _build_checkpoint(connection, event_id: int, code: str, label: str, time_col
             mask_runner({
                 "full_name": f"{rec['surname']} {rec['name']}".strip(),
                 "time": _seconds_to_time_str(_td_to_seconds(rec["time_clear"])),
+                "place": place,
             }, rec.get("pd_refused"))
-            for rec in rows
+            for place, rec in enumerate(rows, start=1)
+            if not rec.get("pd_refused")
         ]
 
     return {

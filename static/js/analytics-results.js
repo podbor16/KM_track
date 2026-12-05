@@ -1061,29 +1061,30 @@ function renderResultsTable(runners) {
     const withClean = hasCleanTimes();
     const cleanFirst = cleanIsPrimary();
 
-    // При общем просмотре Снежной показываем, к какому зачёту относится место.
-    const showGroup = snow7 ? !getGenderFilterValue() : document.getElementById('ageGroupFilter').value === '';
+    const showGroup = !snow7 && document.getElementById('ageGroupFilter').value === '';
     const thCategory = document.getElementById('thCategory');
     if (thCategory) {
-        thCategory.textContent = snow7 ? 'Зачёт' : 'Категория';
+        thCategory.textContent = 'Категория';
         thCategory.style.display = showGroup ? '' : 'none';
     }
 
     runners.forEach((runner, index) => {
         const row = document.createElement('tr');
         row.className = 'km-tr';
+        const anonymousSnow7 = snow7 && !runner.gender;
 
         // До финиша, но с хотя бы одной пройденной КТ — показываем живое
         // место (по current_distance, см. _computeLiveRanks()) вместо "—".
         const rankTier = _liveRankTier(runner);
-        const rank = rankTier === 0 ? runner[rankField]
-            : rankTier === 1 ? runner[liveRankField]
+        const rank = rankTier === 0 ? runner[anonymousSnow7 ? 'rank_absolute' : rankField]
+            : rankTier === 1 ? runner[anonymousSnow7 ? 'live_rank_absolute' : liveRankField]
             : null;
         let rankDisplay;
         if (rank === 1) rankDisplay = `<span class="km-rank-medal km-rank-medal--1">1</span>`;
         else if (rank === 2) rankDisplay = `<span class="km-rank-medal km-rank-medal--2">2</span>`;
         else if (rank === 3) rankDisplay = `<span class="km-rank-medal km-rank-medal--3">3</span>`;
         else rankDisplay = rank ? `<span class="km-rank-num">${rank}</span>` : '—';
+        if (anonymousSnow7 && rank) rankDisplay += '<span class="km-rank-scope">абс.</span>';
 
         const fullName = `${runner.surname || ''} ${runner.name || ''}`.trim() || 'N/A';
         // Вместо времени — статус, если участник не финишировал (запрос
@@ -1339,14 +1340,15 @@ function buildDetailPanelHTML(runner) {
         : '';
 
     const snow7 = isSnow7Event();
+    const anonymous = !runner.gender;
     const timeCol = (title, time, cls, pace, absR, sexR, catR) => `
         <div class="detail-time-col detail-time-col--${cls}">
             <div class="detail-time-col-title">${title}</div>
             <div class="detail-time-big detail-time-big--${cls}">${time}</div>
             <div class="detail-rank-row"><span class="detail-rank-label">Темп</span><span class="detail-rank-val">${pace}</span></div>
-            ${snow7 ? "" : `<div class="detail-rank-row"><span class="detail-rank-label">Место абс.</span><span class="detail-rank-val"><span class="detail-rank-num">${absR}</span></span></div>`}
-            ${!snow7 || cls === "gun" ? `<div class="detail-rank-row"><span class="detail-rank-label">По полу</span><span class="detail-rank-val">${sexR}</span></div>` : ""}
-            ${snow7 ? "" : `<div class="detail-rank-row"><span class="detail-rank-label">По кат.</span><span class="detail-rank-val">${catR}</span></div>`}
+            ${!snow7 || (anonymous && cls === "gun") ? `<div class="detail-rank-row"><span class="detail-rank-label">Место абс.</span><span class="detail-rank-val"><span class="detail-rank-num">${absR}</span></span></div>` : ""}
+            ${!anonymous && (!snow7 || cls === "gun") ? `<div class="detail-rank-row"><span class="detail-rank-label">По полу</span><span class="detail-rank-val">${sexR}</span></div>` : ""}
+            ${!snow7 && !anonymous ? `<div class="detail-rank-row"><span class="detail-rank-label">По кат.</span><span class="detail-rank-val">${catR}</span></div>` : ""}
         </div>`;
 
     return `
@@ -1425,8 +1427,9 @@ async function loadSegmentsIntoPanel(cell, resultId, distanceLabel) {
         if (segPlaceholder) segPlaceholder.remove();
         if (segsPane) {
             try {
-                renderSegmentSection(segsPane, 'Отрезки', '#e63946', consecutive, kmMap);
-                renderSegmentSection(segsPane, 'Сплиты от старта', '#4a9eff', splits, kmMap);
+                const anonymous = !runnerDataMap.get(String(resultId))?.gender;
+                renderSegmentSection(segsPane, 'Отрезки', '#e63946', consecutive, kmMap, !anonymous);
+                renderSegmentSection(segsPane, 'Сплиты от старта', '#4a9eff', splits, kmMap, !anonymous);
             } catch (segErr) {
                 console.error('Ошибка renderSegmentSection:', segErr);
                 segsPane.insertAdjacentHTML('beforeend',
@@ -1767,7 +1770,7 @@ function renderPaceChart(consecutive, kmMap, canvas) {
     return canvas ? null : target;
 }
 
-function renderSegmentSection(container, title, color, rows, kmMap) {
+function renderSegmentSection(container, title, color, rows, kmMap, showSex = true) {
     if (!rows.length) return;
     const useGun = timeMode === 'gun';
     const modeLabel = useGun ? 'офиц.' : 'чист.';
@@ -1790,7 +1793,7 @@ function renderSegmentSection(container, title, color, rows, kmMap) {
     table.innerHTML = `
         <colgroup>
             <col width="30%"/><col width="18%"/><col width="24%"/>
-            <col width="9%"/><col width="9%"/>${showCategory ? `<col width="9%"/>` : ""}
+            <col width="9%"/>${showSex ? `<col width="9%"/>` : ""}${showCategory ? `<col width="9%"/>` : ""}
         </colgroup>
         <thead>
             <tr>
@@ -1798,7 +1801,7 @@ function renderSegmentSection(container, title, color, rows, kmMap) {
                 <th>Время <span class="seg-mode-label">${modeLabel}</span></th>
                 <th>Темп</th>
                 <th title="Место абсолют">Абс.</th>
-                <th title="Место по полу">Пол</th>
+                ${showSex ? `<th title="Место по полу">Пол</th>` : ""}
                 ${showCategory ? `<th title="Место в категории">Кат.</th>` : ""}
             </tr>
         </thead>
@@ -1837,7 +1840,7 @@ function renderSegmentSection(container, title, color, rows, kmMap) {
             <td class="seg-time">${time}</td>
             <td class="seg-pace">${paceHtml}</td>
             <td class="seg-rank">${rankBadge(rankAbsolute)}</td>
-            <td class="seg-rank">${rankBadge(rankSex)}</td>
+            ${showSex ? `<td class="seg-rank">${rankBadge(rankSex)}</td>` : ""}
             ${showCategory ? `<td class="seg-rank">${rankBadge(rankCategory)}</td>` : ""}
         `;
         tbody.appendChild(tr);
@@ -1890,9 +1893,9 @@ function exportResultsPdf() {
             <td>${snow7 ? (r.start_number || '—') : (noFinish ? '—' : i + 1)}</td>
             <td>${(r.surname||'')} ${(r.name||'')}</td>
             <td>${r.distance||r.event_distance||'—'}</td>
-            <td>${r.category||'—'}</td>
+            ${snow7 ? '' : `<td>${r.category||'—'}</td>`}
             ${timeCells}
-            ${snow7 ? `<td>${r.status === 'finished' ? rankSex : '—'}</td>` : `<td>${rankAbs}</td><td>${rankSex}</td><td>${rankCat}</td>`}
+            ${snow7 ? `<td>${r.status === 'finished' ? rankAbs : '—'}</td><td>${r.status === 'finished' && r.gender ? rankSex : '—'}</td>` : `<td>${rankAbs}</td><td>${r.gender ? rankSex : '—'}</td><td>${r.gender ? rankCat : '—'}</td>`}
         </tr>`;
     }).join('');
     const timeHeaders = !withClean ? '<th>Офиц. время</th>' : zhara
@@ -1912,9 +1915,9 @@ function exportResultsPdf() {
 <h2>${title}</h2>
 <p>${filteredRunners.length} участников · ${new Date().toLocaleDateString('ru-RU', { timeZone: 'Asia/Krasnoyarsk' })}</p>
 <table><thead><tr>
-  <th>№</th><th>Участник</th><th>Дистанция</th><th>${snow7 ? 'Зачёт' : 'Категория'}</th>
+  <th>№</th><th>Участник</th><th>Дистанция</th>${snow7 ? '' : '<th>Категория</th>'}
   ${timeHeaders}
-  ${snow7 ? '<th>Место по полу</th>' : '<th>Место абс.</th><th>Место пол</th><th>Место кат.</th>'}
+  ${snow7 ? '<th>Место абс.</th><th>Место по полу</th>' : '<th>Место абс.</th><th>Место пол</th><th>Место кат.</th>'}
 </tr></thead><tbody>${rows}</tbody></table>
 <script>window.onload=()=>window.print();<\/script>
 </body></html>`;

@@ -13,7 +13,7 @@ from src.krasmarafon.services.public_pd import invalidate_local_public_pd_caches
 def test_tracker_emits_delta_when_only_identity_becomes_hidden():
     before = {"id": 1, "surname": "Иванов", "full_name": "Иванов Иван",
               "birthday": "1990-01-01", "client_id": 42, "rank_absolute": 5}
-    after = {**before, "surname": "Спортсмен", "full_name": "Спортсмен",
+    after = {**before, "surname": "Анонимный участник", "full_name": "Анонимный участник",
              "birthday": None, "client_id": None}
     assert api._tracker_runner_changed(before, after)
     assert api._resolve_result_id(123) == 123
@@ -72,7 +72,7 @@ def test_warmed_public_json_is_not_reused_after_admin_refusal():
     redis.publish = AsyncMock(return_value=3)
     redis.aclose = AsyncMock()
     fresh = MagicMock()
-    fresh.model_dump_json.return_value = '{"results":[{"surname":"Спортсмен"}]}'
+    fresh.model_dump_json.return_value = '{"results":[{"surname":"Анонимный участник"}]}'
     with patch("src.analytics.db_results.set_lead_pd_refused", return_value={"event_id": 119}), \
          patch("redis.asyncio.Redis", return_value=redis), \
          patch("src.krasmarafon.routers.api.event_is_public", return_value=True), \
@@ -80,4 +80,4 @@ def test_warmed_public_json_is_not_reused_after_admin_refusal():
         asyncio.run(mark_lead_pd_refused(1, True, "tester"))
         response = asyncio.run(api.get_event_results(event_id=119, event_name=None, year=None))
     assert "OLD NAME" not in response.body.decode("utf-8")
-    assert "Спортсмен" in response.body.decode("utf-8")
+    assert "Анонимный участник" in response.body.decode("utf-8")

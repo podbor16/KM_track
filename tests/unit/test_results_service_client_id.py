@@ -31,6 +31,7 @@ def test_refused_runner_is_masked():
             patch(f"{DB}.get_prev_year_results", return_value=[]):
         resp = rs._do_build(151, None, None, {})
     row = resp.results[0]
-    assert (row["surname"], row["name"], row["full_name"]) == ("Спортсмен", "", "Спортсмен")
+    assert (row["surname"], row["name"], row["full_name"]) == ("Анонимный участник", "", "Анонимный участник")
     assert row["birthday"] is None and row["client_id"] is None
+    assert row["sex"] is None and row["category"] is None
     assert row["start_number"] == 1013

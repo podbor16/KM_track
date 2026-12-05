@@ -256,6 +256,7 @@ h1 {
 .km-rank-medal--2 { background: #C0C0C0; color: #444; }
 .km-rank-medal--3 { background: #CD7F32; color: #5a3010; }
 .km-rank-num { font-weight: 800; font-size: 14px; color: #333; }
+.km-rank-scope { display: block; font-size: 10px; font-weight: 600; color: #667085; }
 .km-bib { color: var(--km-primary); font-weight: 700; }
 .km-name-main { font-weight: 600; }
 .km-name-sub { font-size: 11px; color: #bbb; margin-top: 2px; }

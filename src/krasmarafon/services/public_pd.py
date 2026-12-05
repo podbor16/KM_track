@@ -1,8 +1,10 @@
-"""Публичный вид участника без согласия на публикацию ПД (leads.pd_refused, с Снежной семёрки 2026):
-вместо ФИ — «Спортсмен», без даты рождения и ссылки на карточку. Номер, пол, категория, время и места
-остаются. Вызывается в каждой публичной выдаче до кешей — настоящие ФИ не попадают в ответ."""
+"""Публичный вид участника без согласия на публикацию ПД.
 
-PLACEHOLDER = "Спортсмен"
+Номер, время и абсолютное место сохраняются. Имя, пол, зачёт и места по полу
+скрываются до публичных кешей; внутренние данные для расчёта протокола не меняются.
+"""
+
+PLACEHOLDER = "Анонимный участник"
 
 # Отказ относится к участнику этого события. Номер — основная связь;
 # client_id закрывает случай повторной заявки без номера после выдачи.
@@ -11,7 +13,14 @@ PD_REFUSED_SQL = ("EXISTS (SELECT 1 FROM leads pl WHERE pl.event_id = r.event_id
                   "OR (pl.client_id IS NOT NULL AND pl.client_id <> 0 "
                   "AND pl.client_id = r.client_id)))")
 _FULL_NAME_KEYS = ("full_name", "fullName")
-_HIDDEN_KEYS = ("birthday", "birth_year", "client_id", "city", "club")
+_HIDDEN_KEYS = (
+    "birthday", "birthdate", "birth_year", "client_id", "city", "club",
+    "sex", "gender", "gender_en", "category", "sex_label", "age_group",
+)
+_HIDDEN_RANK_PREFIXES = (
+    "rank_sex", "rank_category", "sg_rank_sex", "sg_rank_category",
+    "live_rank_sex", "live_rank_category",
+)
 
 
 def mask_runner(row: dict, refused) -> dict:
@@ -26,8 +35,8 @@ def mask_runner(row: dict, refused) -> dict:
     for key in _FULL_NAME_KEYS:
         if key in out:
             out[key] = PLACEHOLDER
-    for key in _HIDDEN_KEYS:
-        if key in out:
+    for key in out:
+        if key in _HIDDEN_KEYS or key.startswith(_HIDDEN_RANK_PREFIXES):
             out[key] = None
     return out
 
