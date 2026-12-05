@@ -141,10 +141,10 @@ check('applyFilters() — pill "Мужчина" оставляет в filteredRu
     assert.strictEqual(filtered[0].surname, 'Иванов');
 });
 
-check('Анонимный участник виден во «Все», но отсутствует в фильтрах пола', () => {
+check('Неизвестный атлет виден во «Все», но отсутствует в фильтрах пола', () => {
     resetDom();
     const runners = [...RUNNERS_MIXED,
-        {gender: '', sex: null, surname: 'Анонимный участник', name: '', start_number: '48', rank_absolute: 3, event: '5 км'}];
+        {gender: '', sex: null, surname: 'Неизвестный атлет', name: '', start_number: '48', rank_absolute: 3, event: '5 км'}];
     setAllRunners(runners);
     sandbox.populateGenderFilter(runners);
     sandbox.setGenderFilter('');

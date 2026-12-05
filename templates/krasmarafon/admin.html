@@ -1167,11 +1167,11 @@
         actions.appendChild(lead.is_elite
             ? _leadActionBtn('Снять элиту', `/api/admin/leads/${lead.id}/elite?elite=false`)
             : _leadActionBtn('Элита', `/api/admin/leads/${lead.id}/elite?elite=true`));
-        // Согласие на ПД — на бумаге при получении номера; без согласия на сайте вместо ФИ «Анонимный участник»
+        // Согласие на ПД — на бумаге при получении номера; без согласия на сайте вместо ФИ «Неизвестный атлет»
         actions.appendChild(lead.pd_refused
             ? _leadActionBtn('Снять «без ПД»', `/api/admin/leads/${lead.id}/pd-refused?refused=false`)
             : _leadActionBtn('Не согласен на ПД', `/api/admin/leads/${lead.id}/pd-refused?refused=true`,
-                             `Отметить: ${lead.surname} ${lead.name} не согласен на публикацию ПД?\nНа сайте вместо ФИ будет «Анонимный участник».`));
+                             `Отметить: ${lead.surname} ${lead.name} не согласен на публикацию ПД?\nНа сайте вместо ФИ будет «Неизвестный атлет».`));
         actions.appendChild(_leadActionBtn('Удалить', `/api/admin/leads/${lead.id}`,
             `Удалить заявку ${lead.surname} ${lead.name}, ${lead.event_distance || ''}, от ${_fmtCreated(lead.created_at)}?\nКопия сохранится в журнале действий.`, 'DELETE'));
         return tr;
@@ -1196,7 +1196,7 @@
             pd.className = 'admin-badge admin-badge--inactive';
             pd.style.marginLeft = '4px';
             pd.textContent = 'Без ПД';
-            pd.title = 'Не согласен на публикацию ПД — на сайте «Анонимный участник»';
+            pd.title = 'Не согласен на публикацию ПД — на сайте «Неизвестный атлет»';
             cell.appendChild(pd);
         }
     }

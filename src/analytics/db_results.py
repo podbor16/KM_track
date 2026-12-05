@@ -2101,7 +2101,7 @@ def set_lead_elite(lead_id: int, elite: bool) -> bool:
 
 def set_lead_pd_refused(lead_id: int, refused: bool, user: str) -> dict | bool:
     """Кнопка «Не согласен на ПД» / «Снять» (leads.pd_refused): на публичных страницах этого события
-    вместо ФИ — «Анонимный участник». Изменение — в журнал dq_actions."""
+    вместо ФИ — «Неизвестный атлет». Изменение — в журнал dq_actions."""
     conn = get_pooled_connection()
     if not conn:
         return False
