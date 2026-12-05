@@ -575,7 +575,7 @@ async def mark_lead_elite(lead_id: int, elite: bool = True, user: str = Depends(
 
 @router.post("/api/admin/leads/{lead_id}/pd-refused")
 async def mark_lead_pd_refused(lead_id: int, refused: bool = True, user: str = Depends(api_require_auth)) -> dict:
-    """«Не согласен на ПД» / «Снять»: публичное имя — «Анонимный участник»."""
+    """«Не согласен на ПД» / «Снять»: публичное имя — «Неизвестный атлет»."""
     from src.analytics.db_results import set_lead_pd_refused
     from src.krasmarafon.services.public_pd import invalidate_local_public_pd_caches
 

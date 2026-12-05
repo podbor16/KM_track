@@ -218,7 +218,7 @@ def test_diploma_masks_refused():
             "rank_category": 1, "event_name": "Весна", "pd_refused": 1}]
     with patch.object(ds, "get_race_results_by_event_id", return_value=rows):
         d = ds.get_diploma_data(1, "5")
-    assert (d["surname"], d["name"]) == ("Анонимный участник", "")
+    assert (d["surname"], d["name"]) == ("Неизвестный атлет", "")
     assert d["rank_absolute"] == 1
     assert d["rank_sex"] is None
     assert d["rank_category"] is None
@@ -249,6 +249,6 @@ def test_participant_diploma_masks_refused():
     conn.cursor.return_value = cur
     with patch.object(ds, "get_pooled_connection", return_value=conn):
         d = ds.get_participant_diploma_data(10)
-    assert (d["surname"], d["name"]) == ("Анонимный участник", "")
+    assert (d["surname"], d["name"]) == ("Неизвестный атлет", "")
     assert d["sex"] is None
     assert "pd_refused" in cur.execute.call_args[0][0]

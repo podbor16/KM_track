@@ -101,14 +101,14 @@ check('Snow7 — без зачёта, анонимному только абсо
     vm.runInContext("currentEvent = 'snow7'", sandbox);
     domStub('genderFilter').dataset.value = '';
     sandbox.renderResultsTable([
-        { status: 'finished', surname: 'Анонимный участник', name: '', gender: '',
+        { status: 'finished', surname: 'Неизвестный атлет', name: '', gender: '',
           rank_absolute: 7, rank_sex: null, start_number: '48', time_gun_finish: '0:39:00' },
         { status: 'finished', surname: 'Обычный', name: 'Участник', gender: 'Мужчина',
           rank_absolute: 10, rank_sex: 2, start_number: '49', time_gun_finish: '0:40:00' },
     ]);
     assert.strictEqual(domStub('thCategory').style.display, 'none');
     const [anonymous, ordinary] = domStub('resultsTableBody')._rows;
-    assert.ok(anonymous.innerHTML.includes('Анонимный участник'));
+    assert.ok(anonymous.innerHTML.includes('Неизвестный атлет'));
     assert.ok(anonymous.innerHTML.includes('абс.'));
     assert.ok(anonymous.innerHTML.includes('>7<'));
     assert.ok(!anonymous.innerHTML.includes('Мужчины'));

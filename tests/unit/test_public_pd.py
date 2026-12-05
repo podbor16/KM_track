@@ -30,4 +30,4 @@ def test_source_row_not_modified_and_missing_keys_not_added():
 
 
 def test_placeholder_text():
-    assert PLACEHOLDER == "Анонимный участник"
+    assert PLACEHOLDER == "Неизвестный атлет"

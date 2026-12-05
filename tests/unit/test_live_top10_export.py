@@ -17,7 +17,7 @@ def test_public_top10_rebuilds_from_db_instead_of_serving_stale_file(tmp_path):
         {"full_name": "OLD NAME"}]}]}), encoding="utf-8")
     conn = MagicMock()
     conn.cursor.return_value.fetchone.return_value = {"id": 116, "event_date": date(2026, 8, 23)}
-    fresh = {"checkpoints": [{"top3_male": [{"full_name": "Анонимный участник"}]}]}
+    fresh = {"checkpoints": [{"top3_male": [{"full_name": "Неизвестный атлет"}]}]}
     with patch("src.analytics.db_pool.get_pooled_connection", return_value=conn), \
          patch("src.krasmarafon.services.live_top10_export.build_top10_data", return_value=fresh):
         assert current_public_top10(snapshot) == fresh
