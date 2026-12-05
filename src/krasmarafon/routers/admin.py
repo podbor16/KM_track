@@ -105,6 +105,16 @@ def _loader_for_event(event_code: str) -> Optional[str]:
     return None
 
 
+def _loader_autostart_enabled(loader_name: str) -> bool:
+    """По умолчанию запускать загрузчик при активации события; разрешать отказ в .env."""
+    env_file = LOADERS_DIR / f"{loader_name}.env"
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        key, separator, value = line.partition("=")
+        if separator and key.strip() == "LOADER_AUTOSTART":
+            return value.strip().strip('"\'').lower() not in {"0", "false", "no", "off"}
+    return True
+
+
 def _loader_event_code(loader_name: str) -> Optional[str]:
     """Извлекает event_code из config/loader/{loader_name}.env, читая поле code из YAML."""
     env_file = LOADERS_DIR / f"{loader_name}.env"
@@ -292,9 +302,11 @@ async def activate_event(code: str, user: str = Depends(api_require_auth)) -> di
     new_loader = _loader_for_event(code)
     loader_started = False
     loader_output = ""
-    if new_loader:
+    if new_loader and _loader_autostart_enabled(new_loader):
         ok, loader_output = _systemctl("start", new_loader)
         loader_started = ok
+    elif new_loader:
+        loader_output = "Автозапуск загрузчика отключён в его конфиге"
 
     return {
         "status": "ok",
