@@ -1360,7 +1360,7 @@ function buildDetailPanelHTML(runner) {
             <div class="detail-time-col-title">${title}</div>
             <div class="detail-time-big detail-time-big--${cls}">${time}</div>
             <div class="detail-rank-row"><span class="detail-rank-label">Темп</span><span class="detail-rank-val">${pace}</span></div>
-            ${!snow7 || anonymous ? `<div class="detail-rank-row"><span class="detail-rank-label">Место абс.</span><span class="detail-rank-val"><span class="detail-rank-num">${absR}</span></span></div>` : ""}
+            <div class="detail-rank-row"><span class="detail-rank-label">Место абс.</span><span class="detail-rank-val"><span class="detail-rank-num">${absR}</span></span></div>
             ${!anonymous ? `<div class="detail-rank-row"><span class="detail-rank-label">По полу</span><span class="detail-rank-val">${sexR}</span></div>` : ""}
             ${!snow7 && !anonymous ? `<div class="detail-rank-row"><span class="detail-rank-label">По кат.</span><span class="detail-rank-val">${catR}</span></div>` : ""}
         </div>`;
