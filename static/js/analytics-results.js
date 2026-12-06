@@ -1105,7 +1105,6 @@ function renderResultsTable(runners) {
         else if (rank === 2) rankDisplay = `<span class="km-rank-medal km-rank-medal--2">2</span>`;
         else if (rank === 3) rankDisplay = `<span class="km-rank-medal km-rank-medal--3">3</span>`;
         else rankDisplay = rank ? `<span class="km-rank-num">${rank}</span>` : '—';
-        if (anonymousSnow7 && rank) rankDisplay += '<span class="km-rank-scope">абс.</span>';
 
         const fullName = `${runner.surname || ''} ${runner.name || ''}`.trim() || 'N/A';
         // Вместо времени — статус, если участник не финишировал (запрос
