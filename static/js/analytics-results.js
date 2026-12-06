@@ -1494,6 +1494,16 @@ function formatSegmentPace(paceStr) {
     return paceStr;
 }
 
+// На гандикапной Снежной официальное время старт→КТ включает ожидание волны,
+// но темп бега должен считаться по времени после личного старта. Загрузчик
+// уже хранит это значение в sg_pace_avg; остальные забеги используют режим.
+function segmentPaceForDisplay(segment) {
+    if (isSnow7Event() && Number(currentYear) === 2026) return segment.sg_pace_avg;
+    return timeMode === 'gun'
+        ? (segment.sg_pace_avg_gun || segment.sg_pace_avg)
+        : segment.sg_pace_avg;
+}
+
 function calcSegmentDistanceKm(timeStr, paceStr) {
     if (!timeStr || !paceStr || timeStr === '-' || paceStr === '-') return null;
     const tParts = timeStr.split(':');
@@ -1685,7 +1695,7 @@ function renderPaceChart(consecutive, kmMap, canvas) {
     const rangeLabels = [], values = [], colors = [], topLabels = [], paceStrs = [];
 
     consecutive.forEach(seg => {
-        const paceStr = useGun ? (seg.sg_pace_avg_gun || seg.sg_pace_avg) : seg.sg_pace_avg;
+        const paceStr = segmentPaceForDisplay(seg);
         if (!paceStr) return;
         const secs = toTotalSec(paceStr);
         if (!secs) return;
@@ -1818,7 +1828,7 @@ function renderSegmentSection(container, title, color, rows, kmMap, showSex = tr
             <tr>
                 <th>Участок</th>
                 <th>Время <span class="seg-mode-label">${modeLabel}</span></th>
-                <th>Темп</th>
+                <th>${isSnow7Event() && Number(currentYear) === 2026 ? 'Темп бега' : 'Темп'}</th>
                 <th title="Место абсолют">Абс.</th>
                 ${showSex ? `<th title="Место по полу">Пол</th>` : ""}
                 ${showCategory ? `<th title="Место в категории">Кат.</th>` : ""}
@@ -1831,14 +1841,14 @@ function renderSegmentSection(container, title, color, rows, kmMap, showSex = tr
         const prevSegment = i > 0 ? rows[i - 1] : null;
         const code = segment.segment_code || '-';
         const time = formatTime(useGun ? (segment.sg_time_gun || segment.sg_time_clear) : segment.sg_time_clear) || '-';
-        const pace = formatSegmentPace(useGun ? (segment.sg_pace_avg_gun || segment.sg_pace_avg) : segment.sg_pace_avg);
+        const pace = formatSegmentPace(segmentPaceForDisplay(segment));
         const rankAbsolute = useGun ? (segment.sg_rank_absolute_gun || segment.sg_rank_absolute || '-') : (segment.sg_rank_absolute || '-');
         const rankSex      = useGun ? (segment.sg_rank_sex_gun      || segment.sg_rank_sex      || '-') : (segment.sg_rank_sex      || '-');
         const rankCategory = useGun ? (segment.sg_rank_category_gun || segment.sg_rank_category || '-') : (segment.sg_rank_category || '-');
 
         let paceHtml = pace;
         if (prevSegment) {
-            const prevPace = formatSegmentPace(useGun ? (prevSegment.sg_pace_avg_gun || prevSegment.sg_pace_avg) : prevSegment.sg_pace_avg);
+            const prevPace = formatSegmentPace(segmentPaceForDisplay(prevSegment));
             const cmp = compareSegments(pace, prevPace);
             if (cmp) {
                 const clr = cmp.improved ? '#27ae60' : '#e74c3c';

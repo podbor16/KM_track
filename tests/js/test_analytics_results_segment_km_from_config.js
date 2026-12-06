@@ -15,7 +15,12 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const utilsJs = fs.readFileSync(path.join(ROOT, 'static/js/utils.js'), 'utf-8');
 const scriptJs = fs.readFileSync(path.join(ROOT, 'static/js/analytics-results.js'), 'utf-8');
 
-function makeSimpleElement() { return { value: '', dataset: {}, style: {} }; }
+function makeSimpleElement() {
+    return {
+        value: '', dataset: {}, style: {}, children: [], innerHTML: '', textContent: '',
+        classList: {add() {}}, appendChild(child) { this.children.push(child); return child; },
+    };
+}
 const elementsById = {};
 function domStub(id) {
     if (!elementsById[id]) elementsById[id] = makeSimpleElement();
@@ -108,6 +113,32 @@ check('buildKmMap() без конфига (фоллбэк) — прежняя п
     ];
     const map = sandbox.buildKmMap(segments, null);
     assert.ok(map.kt1 > 4.9 && map.kt1 < 5.1, `ожидали значение около 5, получили ${map.kt1}`);
+});
+
+check('Snow7 2026 — темп бега в таблице и графике, время КТ остаётся официальным', () => {
+    vm.runInContext("currentEvent = 'snow7'; currentYear = 2026", sandbox);
+    const segment = {
+        segment_code: 'start-kt1', sg_time_gun: '00:17:53', sg_time_clear: '00:06:35',
+        sg_pace_avg_gun: '00:10:13', sg_pace_avg: 'PT3M46S',
+        sg_rank_absolute_gun: 21, sg_rank_sex_gun: 13,
+    };
+    const kmMap = {start: 0, kt1: 1.75};
+    const container = makeSimpleElement();
+    sandbox.renderSegmentSection(container, 'Отрезки', '#e63946', [segment], kmMap);
+    const table = container.children[1];
+    const row = table.children[0].children[0].innerHTML;
+    assert.ok(table.innerHTML.includes('Темп бега'));
+    assert.ok(row.includes('17:53'));
+    assert.ok(row.includes('3:46 мин/км'));
+    assert.ok(!row.includes('10:13 мин/км'));
+
+    sandbox.Chart = function (_target, config) { sandbox.chartConfig = config; };
+    sandbox.Chart.getChart = () => null;
+    sandbox.renderPaceChart([segment], kmMap, {});
+    assert.strictEqual(sandbox.chartConfig.data.datasets[0].data[0], 3.77);
+
+    vm.runInContext("currentEvent = 'zhara'", sandbox);
+    assert.strictEqual(sandbox.segmentPaceForDisplay(segment), '00:10:13');
 });
 
 console.log(failures === 0 ? '\nALL PASSED' : `\n${failures} FAILED`);
