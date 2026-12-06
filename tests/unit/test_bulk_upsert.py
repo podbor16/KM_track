@@ -241,6 +241,39 @@ class TestSegmentGating:
         loader._bulk_upsert = MagicMock()
         return loader
 
+    def test_snow7_wave_sets_start_before_copernico_timing(self):
+        loader = self._make_loader_for_update_existing()
+        loader._preset_cfg.update({'wave_field': 'Волна', 'wave_start_offsets_s': {1: 0, 2: 362, 13: 945}})
+        runner = {**self._make_runner(), 'status': 'notstarted', 'Волна': 2,
+                  'times.official_:::start:::': None, 'times.official_:::finish:::': None}
+
+        loader._update_existing([runner])
+
+        assert loader.existing_results['100']['time_gun_start'] == '00:06:02'
+
+    def test_snow7_actual_start_overrides_wave_and_survives_finish(self):
+        loader = self._make_loader_for_update_existing()
+        loader._preset_cfg.update({'wave_field': 'Волна', 'wave_start_offsets_s': {2: 362}})
+        runner = {**self._make_runner(), 'status': 'running', 'Волна': 2,
+                  'times.official_:::start:::': 363000, 'times.official_:::finish:::': None}
+        loader._update_existing([runner])
+        assert loader.existing_results['100']['time_gun_start'] == '00:06:03'
+
+        loader._update_existing([{**runner, 'status': 'finished',
+                                  'times.official_:::start:::': None,
+                                  'times.official_:::finish:::': 2400000}])
+        assert loader.existing_results['100']['time_gun_start'] == '00:06:03'
+
+    def test_snow7_missing_wave_does_not_invent_start(self):
+        loader = self._make_loader_for_update_existing()
+        loader._preset_cfg.update({'wave_field': 'Волна', 'wave_start_offsets_s': {1: 0}})
+        runner = {**self._make_runner(), 'status': 'notstarted', 'Волна': None,
+                  'times.official_:::start:::': None, 'times.official_:::finish:::': None}
+
+        loader._update_existing([runner])
+
+        assert loader.existing_results['100']['time_gun_start'] is None
+
     def test_first_seen_runner_writes_segments(self):
         """Первый раз видим участника (кэш ещё не совпадает) — сегменты
         должны записаться."""
