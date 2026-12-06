@@ -1091,10 +1091,12 @@ function renderResultsTable(runners) {
         // пользователя 2026-08-22): "Не стартовал"/DNF/DSQ вместо пустого
         // "—". convertRaceStatus() приводит 'notstarted'/'dnf'/'dsq'.
         const noTimeStatusLabels = { notstarted: 'Не стартовал', dnf: 'DNF', dsq: 'DSQ' };
-        // Ещё бежит, но уже прошёл отметку — показываем её дистанцию
-        // ("10.55 км") вместо пустого "-" (запрос пользователя 2026-08-23).
+        // Для Снежной отметка идёт под именем: в колонках времени до финиша
+        // показываем статус. На остальных забегах сохраняем прежний вид.
+        const checkpointLabel = snow7 && runner.status === 'running'
+            ? _lastCheckpointLabel(runner) : null;
         const statusLabel = noTimeStatusLabels[runner.status]
-            || (runner.status === 'running' ? _lastCheckpointLabel(runner) : null);
+            || (runner.status === 'running' ? (snow7 ? 'На трассе' : _lastCheckpointLabel(runner)) : null);
         const timeGunCell = statusLabel
             ? `<span class="km-time-status">${statusLabel}</span>`
             : `<span class="km-time-gun">${formatTime(runner.time_gun_finish) || '—'}</span>`;
@@ -1110,7 +1112,7 @@ function renderResultsTable(runners) {
         row.innerHTML = `
             <td class="km-td ${rowBg}">${rankDisplay}</td>
             <td class="km-td ${rowBg}"><span class="km-bib">${KMUtils.bibLabel(runner.start_number, runner.is_elite, runner.is_pacer)}</span></td>
-            <td class="km-td km-td--l ${rowBg}"><div class="km-name-main">${fullName}</div></td>
+            <td class="km-td km-td--l ${rowBg}"><div class="km-name-main">${fullName}</div>${checkpointLabel ? `<div class="km-name-sub">Отметка ${checkpointLabel}</div>` : ''}</td>
             ${categoryCell}
             <td class="km-td ${rowBg}">${timeCol1}</td>
             ${withClean ? `<td class="km-td ${rowBg}">${timeCol2}</td>` : ''}
