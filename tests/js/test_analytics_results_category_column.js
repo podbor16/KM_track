@@ -115,5 +115,18 @@ check('Snow7 — без зачёта, анонимному только абсо
     assert.ok(ordinary.innerHTML.includes('>2<'), 'обычному участнику оставлено прежнее место по полу');
 });
 
+check('Snow7 — пройденная отметка под именем, а в колонках времени статус', () => {
+    vm.runInContext("currentEvent = 'snow7'", sandbox);
+    vm.runInContext("_liveEventDistances = [{distance: '7 км', checkpoints: [{distance_km: 0}, {distance_km: 1.75}, {distance_km: 5.25}, {distance_km: 7}]}]", sandbox);
+    sandbox.renderResultsTable([{
+        status: 'running', surname: 'Тестовый', name: 'Участник', start_number: '3',
+        distance: '7 км', event: '7 км', checkpoints: {kt1: {time: '00:10:00'}},
+    }]);
+    const html = domStub('resultsTableBody')._rows[0].innerHTML;
+    assert.ok(html.includes('Отметка 1.75 км'));
+    assert.strictEqual((html.match(/>На трассе</g) || []).length, 2);
+    assert.strictEqual((html.match(/1.75 км/g) || []).length, 1);
+});
+
 console.log(failures === 0 ? '\nALL PASSED' : `\n${failures} FAILED`);
 process.exit(failures === 0 ? 0 : 1);

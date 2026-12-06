@@ -259,7 +259,7 @@ h1 {
 .km-rank-scope { display: block; font-size: 10px; font-weight: 600; color: #667085; }
 .km-bib { color: var(--km-primary); font-weight: 700; }
 .km-name-main { font-weight: 600; }
-.km-name-sub { font-size: 11px; color: #bbb; margin-top: 2px; }
+.km-name-sub { font-size: 11px; color: #667085; margin-top: 2px; }
 .km-expand-icon { font-size: 10px; color: #ccc; margin-left: 4px; transition: transform .2s; display: inline-block; }
 .km-expand-icon--open { transform: rotate(180deg); }
 .km-cat-badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #f0f0f0; color: #555; }
