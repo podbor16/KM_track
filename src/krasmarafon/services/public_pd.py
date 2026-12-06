@@ -1,7 +1,8 @@
 """Публичный вид участника без согласия на публикацию ПД.
 
-Номер, время и абсолютное место сохраняются. Имя, пол, зачёт и места по полу
-скрываются до публичных кешей; внутренние данные для расчёта протокола не меняются.
+Номер, результат и абсолютное место сохраняются. Имя, пол, время старта,
+зачёт и места по полу скрываются до публичных кешей; внутренние данные
+для расчёта протокола не меняются.
 """
 
 PLACEHOLDER = "Неизвестный атлет"
@@ -16,6 +17,7 @@ _FULL_NAME_KEYS = ("full_name", "fullName")
 _HIDDEN_KEYS = (
     "birthday", "birthdate", "birth_year", "client_id", "city", "club",
     "sex", "gender", "gender_en", "category", "sex_label", "age_group",
+    "time_gun_start", "time_clear_start", "time_clear_start_s",
 )
 _HIDDEN_RANK_PREFIXES = (
     "rank_sex", "rank_category", "sg_rank_sex", "sg_rank_category",

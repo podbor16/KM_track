@@ -5,7 +5,9 @@ ROW = {"surname": "Иванов", "name": "Иван", "full_name": "Иванов
        "client_id": 5, "city": "Город", "club": "Клуб", "start_number": 101,
        "sex": "Мужчина", "gender": "Мужчина", "category": "М", "rank_absolute": 3,
        "rank_sex": 2, "rank_sex_clean": 1, "rank_sex_kt1": 1,
-       "sg_rank_sex": 2, "sg_rank_sex_gun": 3}
+       "sg_rank_sex": 2, "sg_rank_sex_gun": 3,
+       "time_clear_start_s": 362, "time_gun_start": "00:06:02",
+       "time_gun_finish": "00:35:10"}
 
 
 def test_refused_hides_name_birthday_card():
@@ -14,8 +16,9 @@ def test_refused_hides_name_birthday_card():
     assert all(out[key] is None for key in (
         "birthday", "client_id", "city", "club", "sex", "gender", "category",
         "rank_sex", "rank_sex_clean", "rank_sex_kt1", "sg_rank_sex", "sg_rank_sex_gun",
+        "time_clear_start_s", "time_gun_start",
     ))
-    assert (out["start_number"], out["rank_absolute"]) == (101, 3)
+    assert (out["start_number"], out["rank_absolute"], out["time_gun_finish"]) == (101, 3, "00:35:10")
 
 
 def test_not_refused_returns_row_as_is():
