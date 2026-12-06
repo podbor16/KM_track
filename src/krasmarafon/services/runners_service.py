@@ -81,6 +81,7 @@ def calculate_live_position(
     hist_speed: Optional[float] = None,
     gun_start_dt: Optional[datetime] = None,
     now: Optional[datetime] = None,
+    checkpoint_times_from_gun: bool = False,
 ) -> Tuple[float, float, str]:
     """
     Рассчитывает текущую скорость, дистанцию и темп участника в live-режиме.
@@ -160,7 +161,13 @@ def calculate_live_position(
 
     # --- После КТN: скорость по последнему участку (при ≥2 КТ) или кумулятивная ---
     kt_dist = checkpoint_distances[last_kt_idx]
-    kt_hours = _timedelta_to_hours(last_kt_td)
+    # У гандикапной Снежной отметки Copernico отсчитаны от ОБЩЕГО выстрела.
+    # Для темпа от старта вычитаем индивидуальную задержку волны; разность
+    # между двумя КТ уже не содержит этой задержки.
+    kt_elapsed_td = last_kt_td
+    if checkpoint_times_from_gun:
+        kt_elapsed_td = last_kt_td - start_td if isinstance(start_td, timedelta) else None
+    kt_hours = _timedelta_to_hours(kt_elapsed_td)
 
     if last_kt_idx >= 2:
         # Темп последнего участка от фактической предыдущей КТ с данными
@@ -181,17 +188,21 @@ def calculate_live_position(
                 secs_per_km = seg_secs / seg_dist
             else:
                 speed_kmh = kt_dist / kt_hours if kt_hours > 0 and kt_dist > 0 else DEFAULT_SPEED
-                kt_sec = last_kt_td.total_seconds() if isinstance(last_kt_td, timedelta) else 0
+                kt_sec = kt_elapsed_td.total_seconds() if isinstance(kt_elapsed_td, timedelta) else 0
                 secs_per_km = kt_sec / kt_dist if kt_dist > 0 else 360
         else:
+            if checkpoint_times_from_gun and kt_hours <= 0:
+                return 0.0, kt_dist, '—'
             speed_kmh = kt_dist / kt_hours if kt_hours > 0 and kt_dist > 0 else DEFAULT_SPEED
-            kt_sec = last_kt_td.total_seconds() if isinstance(last_kt_td, timedelta) else 0
+            kt_sec = kt_elapsed_td.total_seconds() if isinstance(kt_elapsed_td, timedelta) else 0
             secs_per_km = kt_sec / kt_dist if kt_dist > 0 else 360
     else:
         # Первая КТ: кумулятив = интервал
+        if checkpoint_times_from_gun and kt_hours <= 0:
+            return 0.0, kt_dist, '—'
         if kt_hours > 0 and kt_dist > 0:
             speed_kmh = kt_dist / kt_hours
-            kt_sec = last_kt_td.total_seconds() if isinstance(last_kt_td, timedelta) else 0
+            kt_sec = kt_elapsed_td.total_seconds() if isinstance(kt_elapsed_td, timedelta) else 0
             secs_per_km = kt_sec / kt_dist if kt_dist > 0 else 360
         else:
             speed_kmh = DEFAULT_SPEED
