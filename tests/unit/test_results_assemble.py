@@ -40,3 +40,22 @@ def test_assemble_last_kt_unix_ms():
     gun_ms = res.race_gun_unix_ms
     assert res.results[0]['last_kt_unix_ms'] == gun_ms + 25 * 60 * 1000
     assert res.results[0]['current_distance'] == 5.0
+
+
+def test_snow7_checkpoint_paces_subtract_personal_start_without_changing_official_time():
+    event = {'event_name': 'Снежная семерка', 'event_distance': 7.0, 'event_year': 2026,
+             'event_date': datetime(2026, 12, 6).date(),
+             'gun_time_utc': '2026-12-06T04:00:00Z',
+             'checkpoint_distances': [0, 1.75, 5.25, 7.0]}
+    rows = [{'id': 1, 'surname': 'Тестов', 'name': 'Тест', 'sex': 'Мужчина',
+             'race_status': 'Running', 'time_gun_start': timedelta(minutes=15, seconds=22),
+             'time_clear_kt1': timedelta(minutes=21, seconds=55),
+             'pace_avg_kt1': '12:31'}]
+    res = assemble_event_results(rows, event, {}, {},
+                                 {'personal': {}, 'category_avg': {}, 'prev_year': 2025}, event_id=119)
+    runner = res.results[0]
+    assert runner['current_pace'] == '3:44'
+    assert runner['speed'] == 16.03
+    assert runner['checkpoints']['kt1']['pace'] == '3:44'
+    assert runner['checkpoints']['kt1']['interval_pace'] == '3:44'
+    assert runner['checkpoints']['kt1']['time'] == timedelta(minutes=21, seconds=55)

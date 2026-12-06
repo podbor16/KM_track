@@ -246,6 +246,7 @@ function escHtml(s) {
 }
 
 function buildPopupContent(runner) {
+    const snow7Handicap = CONFIG.EVENT_NAME === 'snow7' && Number(CONFIG.EVENT_YEAR) === 2026;
     const status = (runner.status || '').toLowerCase();
     const isRunning = status === 'running' || status === 'started' || status === 'на трассе';
     const isFinished = status === 'finished' || status === 'финишировал' || status.startsWith('finish');
@@ -416,7 +417,9 @@ function buildPopupContent(runner) {
     if (lastCP) {
         const ktSecs = durationToSeconds(lastCP.time);
         let ktPaceStr = '';
-        if (ktSecs > 0 && ktDist > 0) {
+        if (snow7Handicap && lastCP.pace) {
+            ktPaceStr = `Ср. темп: ${parseDuration(lastCP.pace)} мин/км`;
+        } else if (!snow7Handicap && ktSecs > 0 && ktDist > 0) {
             const spk = ktSecs / ktDist;
             ktPaceStr = `Ср. темп: ${Math.floor(spk / 60)}:${String(Math.round(spk % 60)).padStart(2, '0')} мин/км`;
         }
@@ -468,9 +471,11 @@ function buildPopupContent(runner) {
         if (ktDist > 0 && ktSecs > 0) {
             const remaining_km = eventDistance - ktDist;
             if (remaining_km > 0) {
-                const secsPerKm = ktSecs / ktDist;
+                const secsPerKm = snow7Handicap
+                    ? (runner.speed > 0 ? 3600 / runner.speed : null)
+                    : ktSecs / ktDist;
                 const baseMs = runner.last_kt_unix_ms || serverTimeUnix;
-                finishEtaMs = baseMs + remaining_km * secsPerKm * 1000;
+                if (secsPerKm != null) finishEtaMs = baseMs + remaining_km * secsPerKm * 1000;
             }
         }
     } else if (hasStarted && runner.speed > 0 && eventDistance > 0 && raceGunUnixMs

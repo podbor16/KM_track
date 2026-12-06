@@ -316,3 +316,32 @@ def test_calculate_live_position_uses_explicit_now():
     )
     assert speed == 12.0
     assert abs(dist - 6.0) < 1e-9
+
+
+def test_snow7_first_checkpoint_uses_time_since_personal_start():
+    runner = _make_result(
+        time_gun_start=timedelta(minutes=15, seconds=22),
+        time_clear_kt1=timedelta(minutes=21, seconds=55),
+    )
+    speed, distance, pace = calculate_live_position(
+        runner, [0.0, 1.75, 5.25, 7.0], date(2026, 12, 6), {},
+        checkpoint_times_from_gun=True,
+    )
+    assert distance == 1.75
+    assert speed == pytest.approx(1.75 * 3600 / 393)
+    assert pace == '3:44'
+
+
+def test_snow7_second_checkpoint_uses_time_between_checkpoints():
+    runner = _make_result(
+        time_gun_start=timedelta(minutes=15, seconds=22),
+        time_clear_kt1=timedelta(minutes=21, seconds=55),
+        time_clear_kt2=timedelta(minutes=35, seconds=55),
+    )
+    speed, distance, pace = calculate_live_position(
+        runner, [0.0, 1.75, 5.25, 7.0], date(2026, 12, 6), {},
+        checkpoint_times_from_gun=True,
+    )
+    assert distance == 5.25
+    assert speed == pytest.approx(3.5 * 3600 / 840)
+    assert pace == '4:00'

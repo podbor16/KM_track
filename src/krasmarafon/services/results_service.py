@@ -140,16 +140,34 @@ def _find_prev_kt_td_and_dist(runner: dict, current_kt_1based_idx: int, checkpoi
     return None, checkpoint_distances[0] if checkpoint_distances else 0.0
 
 
-def _build_kt_checkpoints(runner: dict, checkpoint_distances: list) -> dict:
+def _checkpoint_paces(runner: dict, n: int, checkpoint_distances: list, handicap: bool) -> tuple:
+    """Средний и интервальный темп: для гандикапа вычесть стартовую волну."""
+    curr_td = runner.get(f'time_clear_kt{n}')
+    prev_td, prev_dist = _find_prev_kt_td_and_dist(runner, n, checkpoint_distances)
+    curr_dist = checkpoint_distances[n] if n < len(checkpoint_distances) else 0.0
+    if handicap:
+        start_td = runner.get('time_gun_start')
+        if not isinstance(start_td, timedelta):
+            start_td = None
+        net_td = curr_td - start_td if isinstance(curr_td, timedelta) and start_td is not None and curr_td > start_td else None
+        average_pace = _kt_pace(net_td, checkpoint_distances, n)
+        interval_start = prev_td if prev_td is not None else start_td
+        interval_pace = _segment_pace(curr_td, interval_start, curr_dist, prev_dist) if interval_start is not None else None
+    else:
+        average_pace = runner.get(f'pace_avg_kt{n}') or _kt_pace(curr_td, checkpoint_distances, n)
+        interval_pace = _segment_pace(curr_td, prev_td, curr_dist, prev_dist)
+    return average_pace, interval_pace
+
+
+def _build_kt_checkpoints(runner: dict, checkpoint_distances: list, handicap: bool = False) -> dict:
     """Строит словарь kt2..kt7 с interval_pace от фактической предыдущей КТ с данными."""
     result = {}
     for n in range(2, 8):
-        prev_td, prev_dist = _find_prev_kt_td_and_dist(runner, n, checkpoint_distances)
-        curr_dist = checkpoint_distances[n] if n < len(checkpoint_distances) else 0.0
+        average_pace, interval_pace = _checkpoint_paces(runner, n, checkpoint_distances, handicap)
         result[f'kt{n}'] = {
             'time': runner.get(f'time_clear_kt{n}'),
-            'pace': runner.get(f'pace_avg_kt{n}') or _kt_pace(runner.get(f'time_clear_kt{n}'), checkpoint_distances, n),
-            'interval_pace': _segment_pace(runner.get(f'time_clear_kt{n}'), prev_td, curr_dist, prev_dist),
+            'pace': average_pace,
+            'interval_pace': interval_pace,
         }
     return result
 
@@ -240,6 +258,7 @@ def assemble_event_results(
     ev_distance = ev_info.get('event_distance')
     ev_year = ev_info.get('event_year') or current_year
     snow7 = is_snow7_event(ev_name)
+    snow7_handicap = snow7 and str(ev_year) == '2026'
     if snow7:
         results_data = sorted(results_data, key=_official_finish_ms)
 
@@ -327,6 +346,7 @@ def assemble_event_results(
                 hist_speed=r_hist_speed,
                 gun_start_dt=gun_start_dt,
                 now=now,
+                checkpoint_times_from_gun=snow7_handicap,
             )
         except Exception as _e:
             logger.warning(f"calculate_live_position error for runner {runner.get('id')}: {_e}")
@@ -336,6 +356,8 @@ def assemble_event_results(
             pace_source = ''
         else:
             pace_source = r_hist_source or ''
+
+        kt1_pace, kt1_interval_pace = _checkpoint_paces(runner, 1, checkpoint_distances, snow7_handicap)
 
         item = {
             'id': runner.get('id') or runner.get('client_id'),
@@ -367,14 +389,10 @@ def assemble_event_results(
             'checkpoints': {
                 'kt1': {
                     'time': runner.get('time_clear_kt1'),
-                    'pace': runner.get('pace_avg_kt1') or _kt_pace(runner.get('time_clear_kt1'), checkpoint_distances, 1),
-                    'interval_pace': _segment_pace(
-                        runner.get('time_clear_kt1'), None,
-                        checkpoint_distances[1] if len(checkpoint_distances) > 1 else 0.0,
-                        checkpoint_distances[0] if checkpoint_distances else 0.0,
-                    ),
+                    'pace': kt1_pace,
+                    'interval_pace': kt1_interval_pace,
                 },
-                **_build_kt_checkpoints(runner, checkpoint_distances),
+                **_build_kt_checkpoints(runner, checkpoint_distances, snow7_handicap),
             },
             'speed': round(speed_kmh, 2),
             'current_distance': round(current_dist, 3),
