@@ -109,7 +109,7 @@ check('Snow7 — без зачёта, анонимному только абсо
     assert.strictEqual(domStub('thCategory').style.display, 'none');
     const [anonymous, ordinary] = domStub('resultsTableBody')._rows;
     assert.ok(anonymous.innerHTML.includes('Неизвестный атлет'));
-    assert.ok(anonymous.innerHTML.includes('абс.'));
+    assert.ok(!anonymous.innerHTML.includes('абс.'));
     assert.ok(anonymous.innerHTML.includes('>7<'));
     assert.ok(!anonymous.innerHTML.includes('Мужчины'));
     assert.ok(ordinary.innerHTML.includes('>10<'), 'в общем списке обычному участнику показано абсолютное место');
