@@ -28,6 +28,7 @@ def test_assemble_is_pure_and_uses_now():
     assert res.server_time_unix == int(now.timestamp() * 1000)
     assert res.race_gun_unix_ms == int(datetime(2026, 8, 23, 2, tzinfo=timezone.utc).timestamp() * 1000)
     assert res.total_distance_km == 21.1
+    assert res.checkpoint_distances == [0.0, 5.0, 21.1]
 
 
 def test_assemble_last_kt_unix_ms():
@@ -40,6 +41,14 @@ def test_assemble_last_kt_unix_ms():
     gun_ms = res.race_gun_unix_ms
     assert res.results[0]['last_kt_unix_ms'] == gun_ms + 25 * 60 * 1000
     assert res.results[0]['current_distance'] == 5.0
+
+
+def test_missing_db_checkpoints_are_not_advertised_as_exact():
+    event = {**_ev_info(), 'checkpoint_distances': None}
+    res = assemble_event_results([], event, {}, {},
+                                 {'personal': {}, 'category_avg': {}, 'prev_year': 2025}, event_id=116)
+    assert res.total_distance_km == 21.1
+    assert res.checkpoint_distances is None
 
 
 def test_snow7_checkpoint_paces_subtract_personal_start_without_changing_official_time():

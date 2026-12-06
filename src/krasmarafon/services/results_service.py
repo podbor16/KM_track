@@ -416,6 +416,7 @@ def assemble_event_results(
         server_time_unix=server_time_unix,
         race_gun_unix_ms=race_gun_unix_ms,
         total_distance_km=float(checkpoint_distances[-1]) if checkpoint_distances else None,
+        checkpoint_distances=checkpoint_distances if raw_cp else None,
     )
 
 

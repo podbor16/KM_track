@@ -115,6 +115,23 @@ check('buildKmMap() без конфига (фоллбэк) — прежняя п
     assert.ok(map.kt1 > 4.9 && map.kt1 < 5.1, `ожидали значение около 5, получили ${map.kt1}`);
 });
 
+check('архивная Жара 2026 5 км — точки из event_id устраняют дрейф округлённого темпа', () => {
+    const segments = [
+        { segment_code: 'start-kt1', sg_time_clear: '00:08:01', sg_pace_avg: '00:03:12' },
+        { segment_code: 'start-finish', sg_time_clear: '00:15:28', sg_pace_avg: '00:03:05' },
+    ];
+    const estimated = sandbox.buildKmMap(segments, null);
+    assert.strictEqual(estimated.kt1, 2.51);
+    assert.strictEqual(estimated.finish, 5.02);
+
+    vm.runInContext('_eventCheckpointDistances.set(115, [0, 2.5, 5]);', sandbox);
+    const checkpoints = sandbox._configCheckpointsForDistance('5 км', 115);
+    const exact = sandbox.buildKmMap(segments, checkpoints);
+    assert.strictEqual(exact.kt1, 2.5);
+    assert.strictEqual(exact.finish, 5);
+    assert.strictEqual(sandbox._configCheckpointsForDistance('5 км', 999999), null);
+});
+
 check('Snow7 2026 — чистые время, темп и места на отрезках', () => {
     vm.runInContext("currentEvent = 'snow7'; currentYear = 2026", sandbox);
     const segment = {
