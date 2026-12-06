@@ -33,7 +33,10 @@ const elementsById = {};
 function domStub(id) {
     if (!elementsById[id]) {
         elementsById[id] = id === 'resultsTableBody' ? makeTbodyStub()
-            : { value: '', dataset: {}, style: {}, textContent: '', setAttribute() {} };
+            : { value: '', dataset: {}, style: {}, textContent: '', attributes: {},
+                classList: { add() {}, remove() {} },
+                setAttribute(key, value) { this.attributes[key] = value; },
+                removeAttribute(key) { delete this.attributes[key]; } };
     }
     return elementsById[id];
 }
@@ -100,6 +103,29 @@ check('чистое время есть → у Жары оно первое, к�
     assert.strictEqual(domStub('thTimeCol2').style.display, '');
     sandbox.renderResultsTable(WITH_CLEAN);
     assert.ok(domStub('resultsTableBody')._rows[0].innerHTML.includes('km-time-net'));
+});
+
+check('Снежная семёрка: чистое время сортируется в обе стороны, место остаётся официальным', () => {
+    vm.runInContext("currentEvent = 'snow7'; currentYear = 2026; sortState = { column: 'time_gun', direction: 'asc' };", sandbox);
+    const runners = [
+        { status: 'finished', surname: 'Первый', name: 'Тест', start_number: '1', gender: 'Мужчина',
+          rank_absolute: 1, rank_sex: 1, time_gun_finish: '00:30:00', time_clear_finish: '00:25:00' },
+        { status: 'finished', surname: 'Второй', name: 'Тест', start_number: '2', gender: 'Мужчина',
+          rank_absolute: 2, rank_sex: 2, time_gun_finish: '00:31:00', time_clear_finish: '00:20:00' },
+    ];
+    setRunners(runners);
+    sandbox.__filtered = runners;
+    vm.runInContext('filteredRunners = __filtered;', sandbox);
+    domStub('ageGroupFilter').value = 'x';
+    sandbox.updateTimeColumnHeaders();
+    assert.strictEqual(domStub('thTimeCol2').attributes.onclick, "sortTable('time_net')");
+
+    sandbox.sortTable('time_net');
+    assert.ok(domStub('resultsTableBody')._rows[0].innerHTML.includes('Второй Тест'));
+    assert.strictEqual(sandbox._sortArray(runners)[0].rank_absolute, 2);
+
+    sandbox.sortTable('time_net');
+    assert.ok(domStub('resultsTableBody')._rows[0].innerHTML.includes('Первый Тест'));
 });
 
 check('живая гонка до первых финишей — чистое время считается имеющимся', () => {

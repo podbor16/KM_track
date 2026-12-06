@@ -119,13 +119,8 @@ function updateTimeColumnHeaders() {
     th1.textContent = first.label;
     th1.setAttribute('onclick', `sortTable('${first.key}')`);
     th2.textContent = second.label;
-    if (isSnow7Event()) {
-        th2.removeAttribute('onclick');
-        th2.classList.remove('km-th--sort');
-    } else {
-        th2.setAttribute('onclick', `sortTable('${second.key}')`);
-        th2.classList.add('km-th--sort');
-    }
+    th2.setAttribute('onclick', `sortTable('${second.key}')`);
+    th2.classList.add('km-th--sort');
     th2.style.display = hasCleanTimes() ? '' : 'none';
 }
 
