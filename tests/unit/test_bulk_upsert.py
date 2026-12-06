@@ -274,6 +274,60 @@ class TestSegmentGating:
 
         assert loader.existing_results['100']['time_gun_start'] is None
 
+    def test_snow7_refused_runner_without_fio_updates_by_unique_bib(self):
+        loader = self._make_loader_for_update_existing()
+        loader._snow7 = True
+        loader._pd_refused_result_ids = {1}
+        loader._ambiguous_dorsals = set()
+        loader.existing_results['100'] = {
+            'id': 1, 'surname': 'Тестов', 'name': 'Тест',
+            'birthday': '1980-01-02', 'sex': 'Мужчина', 'category': 'Мужчины',
+        }
+        runner = {**self._make_runner(), 'surname': '', 'name': '',
+                  'birthdate': None, 'gender': None}
+
+        updated, _, _ = loader._update_existing([runner])
+
+        assert updated == 1
+        saved = loader.existing_results['100']
+        assert (saved['surname'], saved['name'], saved['birthday']) == ('Тестов', 'Тест', '1980-01-02')
+        assert (saved['sex'], saved['category']) == ('Мужчина', 'Мужчины')
+        assert saved['time_gun_finish'] == '00:30:00'
+        assert loader._bulk_upsert.called  # сегменты тоже обновлены
+
+    @pytest.mark.parametrize('refused,ambiguous,duplicate_in_snapshot', [
+        (False, False, False),
+        (True, True, False),
+        (True, False, True),
+    ])
+    def test_snow7_missing_fio_requires_refusal_and_unique_bib(self, refused, ambiguous, duplicate_in_snapshot):
+        loader = self._make_loader_for_update_existing()
+        loader._snow7 = True
+        loader._pd_refused_result_ids = {1} if refused else set()
+        loader._ambiguous_dorsals = {'100'} if ambiguous else set()
+        loader.existing_results['100'] = {'id': 1, 'surname': 'Тестов', 'name': 'Тест'}
+        runner = {**self._make_runner(), 'surname': '', 'name': ''}
+        incoming = [runner, runner] if duplicate_in_snapshot else [runner]
+
+        loader._update_existing(incoming)
+
+        loader._bulk_update_join.assert_not_called()
+
+    def test_snow7_refusal_flags_loaded_from_same_event(self):
+        loader = self._make_loader_for_update_existing()
+        loader._snow7 = True
+        loader.cursor.fetchall.side_effect = [
+            [{'id': 1, 'start_number': 100, 'surname': 'Тестов', 'name': 'Тест'},
+             {'id': 2, 'start_number': 100, 'surname': 'Другой', 'name': 'Тест'}],
+            [{'id': 1}],
+        ]
+
+        loader.load_existing_results()
+
+        assert loader._pd_refused_result_ids == {1}
+        assert loader._ambiguous_dorsals == {'100'}
+        assert 'pl.pd_refused = 1' in loader.cursor.execute.call_args[0][0]
+
     def test_first_seen_runner_writes_segments(self):
         """Первый раз видим участника (кэш ещё не совпадает) — сегменты
         должны записаться."""

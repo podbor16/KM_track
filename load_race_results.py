@@ -19,6 +19,7 @@ import argparse
 import re
 import urllib.request
 import urllib.parse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from datetime import date, datetime, timezone, timedelta
@@ -354,6 +355,8 @@ class RaceLoader:
         self.cursor = None
         self.existing_results: Dict[str, Dict] = {}
         self.existing_results_by_name: Dict[Tuple[str, str], Dict] = {}
+        self._pd_refused_result_ids: set[int] = set()
+        self._ambiguous_dorsals: set[str] = set()
         # Последние ФИ/ДР из ответа Copernico по номеру: (surname, name, birthdate). Перепривязка — только если
         # правку заметили МЕЖДУ двумя ответами Copernico. Сравнение со строкой БД/кэшем не годится: кэш
         # перезагружается из БД, а строки, исправленные в «Качестве данных», от Copernico отличаются.
@@ -598,13 +601,27 @@ class RaceLoader:
                 FROM results WHERE event_id = %s""",
                 (self.event_id,)
             )
+            rows = [dict(row) for row in self.cursor.fetchall()]
+            self._pd_refused_result_ids = set()
+            if self._snow7:
+                self.cursor.execute(
+                    """SELECT r.id FROM results r WHERE r.event_id = %s AND EXISTS (
+                           SELECT 1 FROM leads pl WHERE pl.event_id = r.event_id
+                             AND pl.pd_refused = 1
+                             AND (pl.start_number = r.start_number OR
+                                  (pl.client_id IS NOT NULL AND pl.client_id <> 0
+                                   AND pl.client_id = r.client_id)))""",
+                    (self.event_id,),
+                )
+                self._pd_refused_result_ids = {row['id'] for row in self.cursor.fetchall()}
+            number_counts = Counter(str(row['start_number']) for row in rows if row.get('start_number') is not None)
+            self._ambiguous_dorsals = {number for number, count in number_counts.items() if count > 1}
             self.existing_results = {}
             # Участники с синтетическим start_number (замыкающие и т.п. — см.
             # SWEEPER_NUMBER_OFFSET в init_mode) не имеют числового dorsal в
             # Copernico, поэтому в continuous_mode сопоставляются по имени.
             self.existing_results_by_name = {}
-            for row in self.cursor.fetchall():
-                row_dict = dict(row)
+            for row_dict in rows:
                 for field in ['time_gun_start', 'time_clear_start', 'time_gun_finish', 'time_clear_finish']:
                     row_dict[field] = normalize_time(row_dict.get(field))
                 for kt in ['time_clear_kt1', 'time_clear_kt2', 'time_clear_kt3', 'time_clear_kt4', 'time_clear_kt5', 'time_clear_kt6', 'time_clear_kt7']:
@@ -976,6 +993,7 @@ class RaceLoader:
         updated_dorsals = []
         relink_rows = []          # (result_id, dorsal): в протоколе исправлены ФИ/ДР — карточку перепроверить
         kt_reads_this_cycle = 0
+        incoming_numbers = Counter(str(r.get('dorsal')) for r in runners if is_valid_dorsal(r.get('dorsal')))
 
         # Лениво строим маппинг КТ-полей при первом вызове
         if self._kt_fields is None:
@@ -987,14 +1005,6 @@ class RaceLoader:
             surname = normalize_person_name(runner.get('surname') or '')
             name = normalize_person_name(runner.get('name') or '')
 
-            # Copernico иногда отдаёт две записи с одним и тем же dorsal одновременно
-            # (плейсхолдер "Dorsal sin datos" + реальный участник, пока организатор
-            # правит номера). Пустые surname/name — не обновляем, иначе плейсхолдер
-            # затирает уже сохранённые настоящие данные под этим номером.
-            if not surname or not name:
-                self.logger.warning(f"⚠️ Пропущено обновление №{raw_dorsal}: пустые surname/name в этой записи Copernico")
-                continue
-
             if is_valid_dorsal(raw_dorsal):
                 dorsal = str(raw_dorsal)
                 existing = self.existing_results.get(dorsal)
@@ -1004,16 +1014,34 @@ class RaceLoader:
                 dorsal = str(raw_dorsal)
                 existing = self.existing_results_by_name.get((surname, name))
 
+            # У отказавшегося от публикации ПД Copernico может удалить ФИ.
+            # Обновляем его времена по номеру только при однозначном совпадении
+            # существующей записи; внутренние ФИ/ДР/пол из БД сохраняем.
+            missing_fio = not surname or not name
+            anonymous_by_bib = (
+                self._snow7 and missing_fio and is_valid_dorsal(raw_dorsal)
+                and existing is not None
+                and existing['id'] in getattr(self, '_pd_refused_result_ids', set())
+                and dorsal not in getattr(self, '_ambiguous_dorsals', set())
+                and incoming_numbers[dorsal] == 1
+                and existing.get('surname') and existing.get('name')
+            )
+            if missing_fio and not anonymous_by_bib:
+                self.logger.warning(f"⚠️ Пропущено обновление №{raw_dorsal}: пустые surname/name или неоднозначный номер")
+                continue
+            if anonymous_by_bib:
+                surname, name = existing['surname'], existing['name']
+
             if existing is None:
                 self.logger.warning(f"⚠️ Участник с номером {dorsal} не найден в кэше (возможно, нет start_number в БД)")
                 continue
 
             result_id = existing['id']
 
-            birthdate = normalize_birthdate(runner.get('birthdate'))
-            sex = convert_gender(runner.get('gender'))
+            birthdate = str(existing.get('birthday') or '1900-01-01') if anonymous_by_bib else normalize_birthdate(runner.get('birthdate'))
+            sex = existing.get('sex') if anonymous_by_bib else convert_gender(runner.get('gender'))
             # Категория из Copernico — в едином кратком виде («М 49» → «М49», src/common/categories.py)
-            category = self._result_category(runner, sex)
+            category = existing.get('category') if anonymous_by_bib else self._result_category(runner, sex)
             race_status = convert_status(runner.get('status'))
 
             # Времена — поля из preset-конфига
