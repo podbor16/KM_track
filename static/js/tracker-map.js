@@ -473,8 +473,9 @@ function buildPopupContent(runner) {
                 finishEtaMs = baseMs + remaining_km * secsPerKm * 1000;
             }
         }
-    } else if (hasStarted && runner.speed > 0 && eventDistance > 0 && raceGunUnixMs) {
-        const startUnixMs = raceGunUnixMs + (runner.time_clear_start_s ?? 0) * 1000;
+    } else if (hasStarted && runner.speed > 0 && eventDistance > 0 && raceGunUnixMs
+               && runner.time_clear_start_s != null) {
+        const startUnixMs = raceGunUnixMs + runner.time_clear_start_s * 1000;
         finishEtaMs = startUnixMs + (eventDistance / runner.speed) * 3_600_000;
     }
 
@@ -628,10 +629,14 @@ function updateRunnerMarkerPosition(runner) {
         if (runner.last_kt_unix_ms) {
             anim.baseDist   = runner.current_distance || 0;
             anim.baseTimeMs = runner.last_kt_unix_ms;
-        } else {
-            const startOffsetMs = (runner.time_clear_start_s ?? 0) * 1000;
+        } else if (runner.time_clear_start_s != null) {
             anim.baseDist   = 0;
-            anim.baseTimeMs = raceGunUnixMs ? raceGunUnixMs + startOffsetMs : serverTimeUnix;
+            anim.baseTimeMs = raceGunUnixMs ? raceGunUnixMs + runner.time_clear_start_s * 1000 : serverTimeUnix;
+        } else {
+            // Участник с отказом от публикации ПД: сервер посчитал позицию
+            // по реальному старту, но само смещение в публичный API не отдаёт.
+            anim.baseDist   = runner.current_distance || 0;
+            anim.baseTimeMs = serverTimeUnix || Date.now();
         }
     }
 
