@@ -15,6 +15,24 @@ time_fields:
   chip_start: null
   chip_finish: null
 
+# Смещения стартовых волн от первого выстрела в 11:00:00 (секунды).
+# Используются до появления фактического старта в Copernico.
+wave_field: "Волна"
+wave_start_offsets_s:
+  1: 0
+  2: 362
+  3: 392
+  4: 465
+  5: 590
+  6: 628
+  7: 690
+  8: 737
+  9: 760
+  10: 847
+  11: 879
+  12: 920
+  13: 945
+
 checkpoint_fields:
   kt1: "times.official_1,75"
   kt2: "times.official_5,25"

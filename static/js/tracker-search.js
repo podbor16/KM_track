@@ -40,6 +40,7 @@ async function selectRunner(runnerId) {
 
 async function deselectRunner(runnerId) {
     const runnerId_str = String(runnerId);
+    const wasActive = activeRunnerId === runnerId_str;
     selectedRunnerIds.delete(runnerId_str);
     saveSelectedToStorage();
 
@@ -50,7 +51,8 @@ async function deselectRunner(runnerId) {
         activePopups.delete(runnerId_str);
     }
 
-    updateSelectedList();
+    if (wasActive) hideRunnerPanel();
+    else updateSelectedList();
     updateStatus(`Отслеживание остановлено (${selectedRunnerIds.size}/${CONFIG.MAX_SELECTED})`);
 }
 

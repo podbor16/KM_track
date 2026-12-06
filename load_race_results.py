@@ -1029,6 +1029,20 @@ class RaceLoader:
             # Без фолбэка новый цикл после финиша затирал бы уже сохранённое
             # значение на None, и чистое время навсегда схлопывалось с официальным.
             official_start_ms = runner.get(gun_start_field)
+            if official_start_ms is None and race_status == 'Not started':
+                # В Copernico смещение старта пусто до забега. Для событий
+                # с расписанием волн берём его из текущего сезонного пресета.
+                wave_field = self._preset_cfg.get('wave_field')
+                wave_offsets = self._preset_cfg.get('wave_start_offsets_s') or {}
+                wave_value = runner.get(wave_field) if wave_field else None
+                try:
+                    wave_number = int(wave_value)
+                except (TypeError, ValueError):
+                    wave_number = None
+                if wave_number is not None and str(wave_number) == str(wave_value).strip():
+                    wave_offset_s = wave_offsets.get(wave_number)
+                    if wave_offset_s is not None:
+                        official_start_ms = int(wave_offset_s) * 1000
             if official_start_ms is None:
                 _prev_start_s = _time_str_to_seconds(existing.get('time_gun_start'))
                 if _prev_start_s is not None:

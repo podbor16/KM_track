@@ -261,8 +261,8 @@ function buildPopupContent(runner) {
 
     // Start time string
     let startTimeStr = '';
-    if (raceGunUnixMs != null) {
-        const offset = runner.time_clear_start_s ?? 0;
+    if (raceGunUnixMs != null && runner.time_clear_start_s != null) {
+        const offset = runner.time_clear_start_s;
         const startUnix = raceGunUnixMs + offset * 1000;
         startTimeStr = new Date(startUnix).toLocaleTimeString('ru-RU', {
             hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Krasnoyarsk'

@@ -38,6 +38,16 @@ const sandbox = {
     CONFIG: { MAX_SELECTED: 5 },
     allRunners: RUNNERS,
     activeRunnerId: null,
+    runnerMarkers: {},
+    activePopups: new Map(),
+    saveSelectedToStorage: () => {},
+    updateStatus: () => {},
+    hideRunnerPanel: () => {
+        sandbox.activeRunnerId = null;
+        sandbox.panelCloseCount++;
+        sandbox.updateSelectedList();
+    },
+    panelCloseCount: 0,
     window: {},
 };
 sandbox.window = sandbox;
@@ -78,6 +88,28 @@ check('updateSelectedList() — кнопка "Очистить всех" без 
     const html = domStub('selectedList').innerHTML;
     assert.ok(html.includes('Очистить всех'), 'кнопка должна содержать текст "Очистить всех"');
     assert.ok(!/Очистить \(\d/.test(html), 'кнопка не должна дублировать счётчик в своём тексте');
+});
+
+check('deselectRunner() — закрывает карточку удалённого активного участника', () => {
+    resetDom();
+    vm.runInContext(`selectedRunnerIds = new Set(['4291', '4292']);`, sandbox);
+    sandbox.activeRunnerId = '4291';
+    sandbox.panelCloseCount = 0;
+    sandbox.deselectRunner('4291');
+    assert.strictEqual(sandbox.panelCloseCount, 1);
+    assert.strictEqual(sandbox.activeRunnerId, null);
+    assert.strictEqual(domStub('selectedCount').textContent, 1);
+});
+
+check('deselectRunner() — сохраняет карточку другого активного участника', () => {
+    resetDom();
+    vm.runInContext(`selectedRunnerIds = new Set(['4291', '4292']);`, sandbox);
+    sandbox.activeRunnerId = '4291';
+    sandbox.panelCloseCount = 0;
+    sandbox.deselectRunner('4292');
+    assert.strictEqual(sandbox.panelCloseCount, 0);
+    assert.strictEqual(sandbox.activeRunnerId, '4291');
+    assert.strictEqual(domStub('selectedCount').textContent, 1);
 });
 
 console.log(failures === 0 ? '\nALL PASSED' : `\n${failures} FAILED`);
