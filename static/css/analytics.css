@@ -360,6 +360,7 @@ h1 {
   border-bottom: 2px solid var(--km-primary);
   margin: 16px 0 0;
 }
+.segment-time-explanation { color: #666; font-size: 12px; line-height: 1.4; margin: 7px 0 9px; }
 .segments-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 4px; }
 .segments-table thead th {
   background: #f5f5f5;
@@ -482,6 +483,7 @@ h1 {
   .segments-table tbody .seg-time { grid-column: 1 / 2; border-right: 1px solid #f0f0f0; }
   .segments-table tbody .seg-pace { grid-column: 2 / 4; }
   .segments-table tbody .seg-time::before { content: "Время\A"; white-space: pre; color: #888; font-size: 9px; text-transform: uppercase; font-weight: 600; }
+  .segments-table--snow7-net tbody .seg-time::before { content: "Время бега\A"; }
   .segments-table tbody .seg-pace::before { content: "Темп\A"; white-space: pre; color: #888; font-size: 9px; text-transform: uppercase; font-weight: 600; }
   .segments-table tbody .seg-rank {
     padding: 5px 4px;

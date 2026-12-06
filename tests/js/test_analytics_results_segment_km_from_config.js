@@ -115,30 +115,63 @@ check('buildKmMap() без конфига (фоллбэк) — прежняя п
     assert.ok(map.kt1 > 4.9 && map.kt1 < 5.1, `ожидали значение около 5, получили ${map.kt1}`);
 });
 
-check('Snow7 2026 — темп бега в таблице и графике, время КТ остаётся официальным', () => {
+check('Snow7 2026 — чистые время, темп и места на отрезках', () => {
     vm.runInContext("currentEvent = 'snow7'; currentYear = 2026", sandbox);
     const segment = {
         segment_code: 'start-kt1', sg_time_gun: '00:17:53', sg_time_clear: '00:06:35',
         sg_pace_avg_gun: '00:10:13', sg_pace_avg: 'PT3M46S',
         sg_rank_absolute_gun: 21, sg_rank_sex_gun: 13,
+        sg_rank_absolute: 4, sg_rank_sex: 3,
     };
     const kmMap = {start: 0, kt1: 1.75};
     const container = makeSimpleElement();
     sandbox.renderSegmentSection(container, 'Отрезки', '#e63946', [segment], kmMap);
-    const table = container.children[1];
+    const table = container.children[2];
     const row = table.children[0].children[0].innerHTML;
     assert.ok(table.innerHTML.includes('Темп бега'));
-    assert.ok(row.includes('17:53'));
+    assert.ok(table.innerHTML.includes('Время бега'));
+    assert.ok(container.children[1].textContent.includes('Общий зачёт — по официальному'));
+    assert.ok(row.includes('6:35'));
+    assert.ok(!row.includes('17:53'));
     assert.ok(row.includes('3:46 мин/км'));
     assert.ok(!row.includes('10:13 мин/км'));
+    assert.ok(row.includes('>4</span>'));
+    assert.ok(row.includes('>3</span>'));
+    assert.ok(!row.includes('>21</span>'));
+    assert.ok(!row.includes('>13</span>'));
 
     sandbox.Chart = function (_target, config) { sandbox.chartConfig = config; };
     sandbox.Chart.getChart = () => null;
     sandbox.renderPaceChart([segment], kmMap, {});
     assert.strictEqual(sandbox.chartConfig.data.datasets[0].data[0], 3.77);
+    const labels = [];
+    const ctx = { save() {}, restore() {}, fillText(value) { labels.push(value); } };
+    sandbox.chartConfig.plugins[0].afterDatasetsDraw({
+        ctx, getDatasetMeta: () => ({ data: [{ x: 10, y: 20 }] }),
+    });
+    assert.ok(labels.includes('6:35'));
+    assert.ok(!labels.includes('17:53'));
 
     vm.runInContext("currentEvent = 'zhara'", sandbox);
     assert.strictEqual(sandbox.segmentPaceForDisplay(segment), '00:10:13');
+    const otherContainer = makeSimpleElement();
+    sandbox.renderSegmentSection(otherContainer, 'Отрезки', '#e63946', [segment], kmMap);
+    assert.ok(otherContainer.children[1].children[0].children[0].innerHTML.includes('17:53'));
+});
+
+check('Snow7 2026 — место по полу видно и у чистого времени, анонимное скрыто', () => {
+    vm.runInContext("currentEvent = 'snow7'; currentYear = 2026", sandbox);
+    const runner = {
+        surname: 'Тестов', name: 'Тест', gender: 'Мужчина', status: 'finished',
+        time_gun_finish: '00:41:29', time_clear_finish: '00:26:07',
+        rank_sex: 7, rank_sex_clean: 2,
+    };
+    const html = sandbox.buildDetailPanelHTML(runner);
+    assert.ok(html.includes('detail-time-col--net'));
+    assert.ok(html.includes('М #2'));
+    assert.ok(html.includes('М #7'));
+    const anonymous = sandbox.buildDetailPanelHTML({ ...runner, gender: '', rank_sex: null, rank_sex_clean: null });
+    assert.ok(!anonymous.includes('По полу'));
 });
 
 console.log(failures === 0 ? '\nALL PASSED' : `\n${failures} FAILED`);

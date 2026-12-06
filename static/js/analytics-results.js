@@ -1366,7 +1366,7 @@ function buildDetailPanelHTML(runner) {
             <div class="detail-time-big detail-time-big--${cls}">${time}</div>
             <div class="detail-rank-row"><span class="detail-rank-label">Темп</span><span class="detail-rank-val">${pace}</span></div>
             ${!snow7 || (anonymous && cls === "gun") ? `<div class="detail-rank-row"><span class="detail-rank-label">Место абс.</span><span class="detail-rank-val"><span class="detail-rank-num">${absR}</span></span></div>` : ""}
-            ${!anonymous && (!snow7 || cls === "gun") ? `<div class="detail-rank-row"><span class="detail-rank-label">По полу</span><span class="detail-rank-val">${sexR}</span></div>` : ""}
+            ${!anonymous ? `<div class="detail-rank-row"><span class="detail-rank-label">По полу</span><span class="detail-rank-val">${sexR}</span></div>` : ""}
             ${!snow7 && !anonymous ? `<div class="detail-rank-row"><span class="detail-rank-label">По кат.</span><span class="detail-rank-val">${catR}</span></div>` : ""}
         </div>`;
 
@@ -1404,7 +1404,7 @@ function buildDetailPanelHTML(runner) {
     </div>
     <div class="detail-tab-pane" data-pane="pace">
         <div class="detail-chart-section">
-            <div class="detail-section-title">График темпа по отрезкам</div>
+            <div class="detail-section-title">${snow7 && Number(currentYear) === 2026 ? 'График темпа и чистого времени по отрезкам' : 'График темпа по отрезкам'}</div>
             <div class="detail-chart-canvas-wrap"><canvas class="pace-chart-canvas"></canvas></div>
         </div>
     </div>
@@ -1691,7 +1691,9 @@ function filterSplitSegments(segments) {
 function renderPaceChart(consecutive, kmMap, canvas) {
     if (!consecutive || !consecutive.length) return null;
     if (typeof Chart === 'undefined') return null;
-    const useGun = typeof timeMode !== 'undefined' ? timeMode === 'gun' : true;
+    const useGun = !isSnow7Event() || Number(currentYear) !== 2026
+        ? (typeof timeMode !== 'undefined' ? timeMode === 'gun' : true)
+        : false;
     const rangeLabels = [], values = [], colors = [], topLabels = [], paceStrs = [];
 
     consecutive.forEach(seg => {
@@ -1801,7 +1803,8 @@ function renderPaceChart(consecutive, kmMap, canvas) {
 
 function renderSegmentSection(container, title, color, rows, kmMap, showSex = true) {
     if (!rows.length) return;
-    const useGun = timeMode === 'gun';
+    const snow7Net = isSnow7Event() && Number(currentYear) === 2026;
+    const useGun = !snow7Net && timeMode === 'gun';
     const modeLabel = useGun ? 'офиц.' : 'чист.';
     const showCategory = !isSnow7Event();
     const segKmName = code => {
@@ -1817,8 +1820,16 @@ function renderSegmentSection(container, title, color, rows, kmMap, showSex = tr
     header.textContent = title;
     container.appendChild(header);
 
+    if (snow7Net && title === 'Отрезки') {
+        const explanation = document.createElement('div');
+        explanation.className = 'segment-time-explanation';
+        explanation.textContent = 'Время бега, темп и места ниже — по чистому времени. Общий зачёт — по официальному времени.';
+        container.appendChild(explanation);
+    }
+
     const table = document.createElement('table');
     table.classList.add('segments-table');
+    if (snow7Net) table.classList.add('segments-table--snow7-net');
     table.innerHTML = `
         <colgroup>
             <col width="30%"/><col width="18%"/><col width="24%"/>
@@ -1827,10 +1838,10 @@ function renderSegmentSection(container, title, color, rows, kmMap, showSex = tr
         <thead>
             <tr>
                 <th>Участок</th>
-                <th>Время <span class="seg-mode-label">${modeLabel}</span></th>
+                <th>${snow7Net ? 'Время бега' : `Время <span class="seg-mode-label">${modeLabel}</span>`}</th>
                 <th>${isSnow7Event() && Number(currentYear) === 2026 ? 'Темп бега' : 'Темп'}</th>
-                <th title="Место абсолют">Абс.</th>
-                ${showSex ? `<th title="Место по полу">Пол</th>` : ""}
+                <th title="${snow7Net ? 'Место на этом участке по чистому времени в абсолюте' : 'Место абсолют'}">Абс.</th>
+                ${showSex ? `<th title="${snow7Net ? 'Место на этом участке по чистому времени среди участников того же пола' : 'Место по полу'}">Пол</th>` : ""}
                 ${showCategory ? `<th title="Место в категории">Кат.</th>` : ""}
             </tr>
         </thead>
