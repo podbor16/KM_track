@@ -164,15 +164,17 @@ check('Snow7 2026 — место по полу видно и у чистого �
     const runner = {
         surname: 'Тестов', name: 'Тест', gender: 'Мужчина', status: 'finished',
         time_gun_finish: '00:41:29', time_clear_finish: '00:26:07',
+        rank_absolute: 414, rank_absolute_clean: 389,
         rank_sex: 7, rank_sex_clean: 2,
     };
     const html = sandbox.buildDetailPanelHTML(runner);
     assert.ok(html.includes('detail-time-col--net'));
     assert.ok(html.includes('М #2'));
     assert.ok(html.includes('М #7'));
+    assert.ok(html.includes('>#414</span>'));
+    assert.ok(html.includes('>#389</span>'));
     const anonymous = sandbox.buildDetailPanelHTML({
         ...runner, gender: '', rank_sex: null, rank_sex_clean: null,
-        rank_absolute: 414, rank_absolute_clean: 389,
     });
     assert.ok(anonymous.includes('detail-time-col--gun'));
     assert.ok(anonymous.includes('detail-time-col--net'));
