@@ -45,3 +45,4 @@ class RaceResultsResponse(BaseModel):
     server_time_unix: Optional[int] = Field(None, description="Unix ms когда был сформирован ответ — для экстраполяции позиций на клиенте")
     race_gun_unix_ms: Optional[int] = Field(None, description="Unix ms момента выстрела стартового пистолета")
     total_distance_km: Optional[float] = Field(None, description="Полная дистанция забега в км (для правильного масштаба маркера)")
+    checkpoint_distances: Optional[List[float]] = Field(None, description="Точные километры контрольных точек этого события из БД")

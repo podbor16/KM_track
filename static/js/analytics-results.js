@@ -17,6 +17,9 @@ let _preferredDefaultDistance = null; // { event, distance } | null
 // только у ТЕКУЩЕГО активного события, поэтому не нужно сверять с
 // currentEvent на каждый рендер, как для _preferredDefaultDistance выше.
 let _liveEventDistances = null;
+let _liveEventConfig = null; // { event, year } для безопасного fallback на текущий YAML
+// Точные КТ каждого event_id из /api/event-results, включая архивные годы.
+const _eventCheckpointDistances = new Map();
 const timeMode = 'gun'; // фиксировано для сегментных функций
 const runnerDataMap = new Map(); // resultId → runner object
 
@@ -185,6 +188,7 @@ async function initResultsPage() {
             : null;
         _preferredDefaultDistance = preferred ? { event: cfg.event, distance: preferred.distance } : null;
         _liveEventDistances = cfg.distances || null;
+        _liveEventConfig = { event: cfg.event, year: cfg.year };
     } catch {
         currentEvent = _urlEvent || 'night_run';
         await fetchResultsYears(currentEvent);
@@ -363,6 +367,11 @@ async function loadRunnersData(silent = false) {
                 
                 const data = await response.json();
                 console.log(`Загружено из БД (event_id=${eventId}):`, data.results ? data.results.length : 0, 'участников');
+                if (Array.isArray(data.checkpoint_distances) && data.checkpoint_distances.length > 1) {
+                    _eventCheckpointDistances.set(Number(eventId), data.checkpoint_distances);
+                } else {
+                    _eventCheckpointDistances.delete(Number(eventId));
+                }
                 // event_id не приходит в самих результатах (только в query
                 // параметре запроса) — событий-групп с несколькими
                 // дистанциями (Жара/Первомай/Достигая цели) объединяют
@@ -1285,7 +1294,7 @@ async function openDetailPanel(runnerRow, resultId) {
         runnerRow.classList.remove('row-active');
     });
 
-    loadSegmentsIntoPanel(cell, resultId, runner && _distanceLabelForConfigLookup(runner));
+    loadSegmentsIntoPanel(cell, resultId, runner && _distanceLabelForConfigLookup(runner), runner?.event_id);
 }
 
 /**
@@ -1414,7 +1423,7 @@ function buildDetailPanelHTML(runner) {
 /**
  * Загружает сегменты и вставляет таблицу вместо заглушки
  */
-async function loadSegmentsIntoPanel(cell, resultId, distanceLabel) {
+async function loadSegmentsIntoPanel(cell, resultId, distanceLabel, eventId) {
     const segPlaceholder = cell.querySelector('.segs-placeholder');
     try {
         const resp = await KMUtils.fetchFresh(`/api/result-segments?result_id=${resultId}`);
@@ -1431,7 +1440,7 @@ async function loadSegmentsIntoPanel(cell, resultId, distanceLabel) {
 
         const consecutive = filterConsecutiveSegments(segments);
         const splits       = filterSplitSegments(segments);
-        const kmMap        = buildKmMap(segments, _configCheckpointsForDistance(distanceLabel));
+        const kmMap        = buildKmMap(segments, _configCheckpointsForDistance(distanceLabel, eventId));
 
         // Рендер графика темпа прямо на canvas, встроенный в HTML
         const paceCanvas = cell.querySelector('canvas.pace-chart-canvas');
@@ -1546,11 +1555,9 @@ function toTotalSec(val) {
  * Вычисляет to_km = time_sec / pace_sec_per_km.
  * Если данных нет — ключ отсутствует.
  */
-// Дистанции КТ конкретной дистанции события — из того же конфига, что уже
-// используется для _lastCheckpointLabel() (checkpoints[].distance_km,
-// индекс 0=Старт..N=Финиш). Возвращает null, если событие сейчас не
-// активное (просмотр старых результатов) — тогда buildKmMap() падает на
-// прежнюю производную оценку по time/pace.
+// Дистанции КТ берём по event_id из ответа /api/event-results: так архивный
+// забег получает свои реальные километры, даже если активно другое событие.
+// Конфиг активного события оставлен для legacy-ответов без event_id.
 // runner.event ("21.1 км") — тот же формат, что и cfg.distances[].distance
 // из /api/current-event; runner.distance ("21.1", без "км") — сырое число
 // из БД (event_distance), в конфиге такого значения нет. Реальный баг
@@ -1561,7 +1568,12 @@ function _distanceLabelForConfigLookup(runner) {
     return runner.event || runner.distance;
 }
 
-function _configCheckpointsForDistance(distanceLabel) {
+function _configCheckpointsForDistance(distanceLabel, eventId = null) {
+    if (eventId != null) {
+        const distances = _eventCheckpointDistances.get(Number(eventId));
+        if (distances) return distances.map(distance_km => ({ distance_km }));
+        if (_liveEventConfig?.event !== currentEvent || Number(_liveEventConfig.year) !== Number(currentYear)) return null;
+    }
     if (!_liveEventDistances || !distanceLabel) return null;
     const dist = _liveEventDistances.find(d => d.distance === distanceLabel);
     return dist && dist.checkpoints ? dist.checkpoints : null;

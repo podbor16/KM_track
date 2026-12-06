@@ -45,10 +45,12 @@ def started(results):
 
 
 def test_top_level_fields(data, event):
-    for field in ("event", "total_results", "results", "timestamp", "server_time_unix", "total_distance_km"):
+    for field in ("event", "total_results", "results", "timestamp", "server_time_unix", "total_distance_km", "checkpoint_distances"):
         assert field in data, f"нет поля {field}"
     assert data["event"] == event["event_name"]
     assert data["total_results"] == len(data["results"]) == event["n"]
+    if data["checkpoint_distances"]:
+        assert data["checkpoint_distances"][-1] == data["total_distance_km"]
 
 
 def test_each_result_has_tracker_fields(data):
