@@ -161,5 +161,41 @@ check('_sortArray() дефолтным видом (time_gun): финишер →
     );
 });
 
+check('Snow7 — на одной КТ раньше отметившийся получает первое абсолютное место', () => {
+    vm.runInContext("currentEvent = 'snow7'", sandbox);
+    domStub('genderFilter').dataset.value = '';
+    const later = mkRunner('Поздний', {
+        status: 'running', gender: 'Мужчина', start_number: '1',
+        current_distance: 2.4, last_kt_unix_ms: 13000,
+        checkpoints: {kt1: {time: 'PT13M'}},
+    });
+    const earlier = mkRunner('Ранняя', {
+        status: 'running', gender: 'Женщина', start_number: '3',
+        current_distance: 2.0, last_kt_unix_ms: 9950,
+        checkpoints: {kt1: {time: 'PT9M55S'}},
+    });
+    sandbox._computeLiveRanks([later, earlier]);
+    assert.strictEqual(earlier.live_rank_absolute, 1);
+    assert.strictEqual(later.live_rank_absolute, 2);
+    assert.strictEqual(earlier.live_rank_sex, 1);
+    assert.strictEqual(later.live_rank_sex, 1);
+    const sorted = sandbox._sortArray([later, earlier], {column: 'time_gun', direction: 'asc'});
+    assert.strictEqual(sorted[0], earlier);
+});
+
+check('Snow7 — пройденная вторая КТ выше первой независимо от времени', () => {
+    vm.runInContext("currentEvent = 'snow7'", sandbox);
+    const first = mkRunner('Первый', {
+        status: 'running', start_number: '1', last_kt_unix_ms: 1000,
+        checkpoints: {kt1: {time: 'PT10M'}},
+    });
+    const second = mkRunner('Второй', {
+        status: 'running', start_number: '2', last_kt_unix_ms: 2000,
+        checkpoints: {kt1: {time: 'PT11M'}, kt2: {time: 'PT30M'}},
+    });
+    sandbox._computeLiveRanks([first, second]);
+    assert.strictEqual(second.live_rank_absolute, 1);
+});
+
 console.log(failures === 0 ? '\nALL PASSED' : `\n${failures} FAILED`);
 process.exit(failures === 0 ? 0 : 1);

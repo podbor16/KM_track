@@ -532,18 +532,34 @@ function _computeLiveRanks(runners) {
     const officialSuffix = cleanIsPrimary() ? '_clean' : '';
     const finished = runners.filter(r => _liveRankTier(r) === 0);
     const running = runners.filter(r => _liveRankTier(r) === 1);
+    const snow7 = isSnow7Event();
 
     const byProgressDesc = (a, b) => {
         const d = (b.current_distance || 0) - (a.current_distance || 0);
         if (d !== 0) return d;
         return (a.surname || '').localeCompare(b.surname || '', 'ru');
     };
+    // У Снежной семёрки прогноз current_distance между КТ может обогнать
+    // фактическую отметку. На одной КТ раньше отметившийся идёт выше.
+    const lastCheckpointIndex = r => {
+        for (let i = 7; i >= 1; i--) {
+            if (r.checkpoints?.[`kt${i}`]?.time) return i;
+        }
+        return 0;
+    };
+    const bySnow7Checkpoint = (a, b) => {
+        const checkpointDiff = lastCheckpointIndex(b) - lastCheckpointIndex(a);
+        if (checkpointDiff) return checkpointDiff;
+        const timeDiff = (a.last_kt_unix_ms || Infinity) - (b.last_kt_unix_ms || Infinity);
+        if (timeDiff) return timeDiff;
+        return (Number(a.start_number) || Infinity) - (Number(b.start_number) || Infinity);
+    };
     // Плотная последовательная нумерация без пропусков гарантируется
     // _assign_ranks() на сервере — максимум официального места в группе
     // равен числу финишировавших в этой же группе.
     const maxField = (group, field) => group.reduce((m, r) => Math.max(m, r[field] || 0), 0);
     const assignContinuing = (group, offset, field) => {
-        [...group].sort(byProgressDesc).forEach((r, i) => { r[field] = offset + i + 1; });
+        [...group].sort(snow7 ? bySnow7Checkpoint : byProgressDesc).forEach((r, i) => { r[field] = offset + i + 1; });
     };
 
     assignContinuing(running, maxField(finished, 'rank_absolute' + officialSuffix), 'live_rank_absolute');
@@ -564,7 +580,7 @@ function _computeLiveRanks(runners) {
         assignContinuing(group, maxField(finishedBySex.get(sex) || [], 'rank_sex' + officialSuffix), 'live_rank_sex');
     });
 
-    if (isSnow7Event()) return;
+    if (snow7) return;
     const runningByCategory = groupBy(running, 'category');
     const finishedByCategory = groupBy(finished, 'category');
     runningByCategory.forEach((group, cat) => {
@@ -1056,8 +1072,8 @@ function renderResultsTable(runners) {
     tbody.innerHTML = '';
 
     const snow7 = isSnow7Event();
-    const rankField = snow7 ? 'rank_sex' : getActiveRankField();
-    const liveRankField = snow7 ? 'live_rank_sex' : getActiveLiveRankField();
+    const rankField = getActiveRankField();
+    const liveRankField = getActiveLiveRankField();
     const withClean = hasCleanTimes();
     const cleanFirst = cleanIsPrimary();
 
@@ -1074,7 +1090,8 @@ function renderResultsTable(runners) {
         const anonymousSnow7 = snow7 && !runner.gender;
 
         // До финиша, но с хотя бы одной пройденной КТ — показываем живое
-        // место (по current_distance, см. _computeLiveRanks()) вместо "—".
+        // место (для Снежной — по КТ, для остальных — по current_distance)
+        // вместо "—".
         const rankTier = _liveRankTier(runner);
         const rank = rankTier === 0 ? runner[anonymousSnow7 ? 'rank_absolute' : rankField]
             : rankTier === 1 ? runner[anonymousSnow7 ? 'live_rank_absolute' : liveRankField]

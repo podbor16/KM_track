@@ -112,7 +112,7 @@ check('Snow7 — без зачёта, анонимному только абсо
     assert.ok(anonymous.innerHTML.includes('абс.'));
     assert.ok(anonymous.innerHTML.includes('>7<'));
     assert.ok(!anonymous.innerHTML.includes('Мужчины'));
-    assert.ok(ordinary.innerHTML.includes('>2<'), 'обычному участнику оставлено прежнее место по полу');
+    assert.ok(ordinary.innerHTML.includes('>10<'), 'в общем списке обычному участнику показано абсолютное место');
 });
 
 check('Snow7 — пройденная отметка под именем, а в колонках времени статус', () => {
