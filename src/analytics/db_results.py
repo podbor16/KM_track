@@ -1676,8 +1676,11 @@ def _leads_where(
         conds.append("refund > 0" if refund else "refund = 0")
     if search:
         like = "%" + search.replace("%", "\\%").replace("_", "\\_") + "%"
-        conds.append("(surname LIKE %s OR name LIKE %s OR email LIKE %s)")
-        params.extend([like, like, like])
+        conds.append("(surname LIKE %s OR name LIKE %s OR CONCAT_WS(' ', surname, name) LIKE %s OR email LIKE %s "
+                     "OR CAST(order_id AS CHAR) LIKE %s OR transaction_id LIKE %s "
+                     "OR DATE_FORMAT(birthday, '%%d.%%m.%%Y') LIKE %s "
+                     "OR CAST(birthday AS CHAR) LIKE %s OR CAST(amount AS CHAR) LIKE %s)")
+        params.extend([like] * 9)
     where = ("WHERE " + " AND ".join(conds)) if conds else ""
     return where, params
 

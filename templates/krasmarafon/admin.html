@@ -136,7 +136,7 @@
                         <input type="checkbox" id="leads-suspicious-filter" onchange="loadLeads(true)">
                         Подозрит. имена
                     </label>
-                    <input type="search" id="leads-search" class="admin-select" placeholder="Поиск по фамилии / email"
+                    <input type="search" id="leads-search" class="admin-select" placeholder="ФИ, ДР, почта, заказ, транзакция, сумма"
                            style="width:240px" onkeydown="if(event.key==='Enter')loadLeads(true)">
                 </div>
                 <div class="admin-leads-actions">
@@ -1011,10 +1011,11 @@
         if (dupFilter === 'refund') url += '&refund=true';
         else if (dupFilter !== '') url += `&is_duplicate=${dupFilter}` + (dupFilter === 'false' ? '&refund=false' : '');
         if (suspFilter) url += `&is_name_suspicious=true`;
-        if (search) url += `&search=${encodeURIComponent(search)}`;
 
         try {
-            const r = await fetch(url);
+            const r = await fetch(url, search
+                ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({search})}
+                : undefined);
             if (!r.ok) throw new Error((await r.json()).detail || r.status);
             const data = await r.json();
 
@@ -1054,6 +1055,7 @@
         {label:'Дистанция', col:'event_distance'}, {label:'Категория', col:'category'},
         {label:'Дата рожд.', col:'birthday'}, {label:'Email', col:'email'},
         {label:'Телефон', col:'phone'}, {label:'Order ID', col:'order_id'},
+        {label:'Tran ID', col:'transaction_id'}, {label:'Сумма заказа', col:'amount'},
         {label:'Дубликат', col:'is_duplicate'}, {label:'Дата заявки', col:'created_at'},
         {label:'Действия', col:null},
     ];
@@ -1128,6 +1130,8 @@
             <td class="leads-col-email"></td>
             <td class="leads-col-phone"></td>
             <td class="leads-col-orderid"></td>
+            <td class="leads-col-tranid"></td>
+            <td class="leads-col-amount"></td>
             <td class="leads-col-dup"><span class="admin-badge"></span></td>
             <td class="leads-col-created"></td>
             <td class="leads-col-actions"><button class="km-btn km-btn--secondary leads-btn-edit">Изменить</button></td>`;
@@ -1146,6 +1150,8 @@
         tr.querySelector('.leads-col-email').textContent = lead.email || '—';
         tr.querySelector('.leads-col-phone').textContent = lead.phone || '—';
         tr.querySelector('.leads-col-orderid').textContent = lead.order_id ?? '—';
+        tr.querySelector('.leads-col-tranid').textContent = lead.transaction_id || '—';
+        tr.querySelector('.leads-col-amount').textContent = lead.amount ?? '—';
         _renderDupBadge(tr, lead);
         tr.querySelector('.leads-col-created').textContent = _fmtCreated(lead.created_at);
 
@@ -1162,7 +1168,7 @@
         actions.appendChild(lead.refund
             ? _leadActionBtn('Снять возврат', `/api/admin/leads/${lead.id}/refund?refund=false`)
             : _leadActionBtn('Возврат', `/api/admin/leads/${lead.id}/refund?refund=true`,
-                             `Пометить возвратом заявку ${lead.surname} ${lead.name} от ${_fmtCreated(lead.created_at)}?\nОна пропадёт с сайта, из номеров и экспорта, но останется в админке.`));
+                             `Пометить возвратом заявку ${lead.surname} ${lead.name} от ${_fmtCreated(lead.created_at)}?\nЗаказ: ${lead.order_id ?? '—'}, транзакция: ${lead.transaction_id || '—'}, сумма: ${lead.amount ?? '—'}.\nОна пропадёт с сайта, из номеров и экспорта, но останется в админке.`));
         // «Элита» — элитный кластер: на сайте вместо номера «Элита», номер ей дают отдельно
         actions.appendChild(lead.is_elite
             ? _leadActionBtn('Снять элиту', `/api/admin/leads/${lead.id}/elite?elite=false`)

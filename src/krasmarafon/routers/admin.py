@@ -461,7 +461,9 @@ async def leads_meta(
 
 
 @router.get("/api/admin/leads")
+@router.post("/api/admin/leads")
 async def list_leads(
+    request: Request,
     event_id: Optional[int] = None,
     event_name: Optional[str] = None,
     event_year: Optional[int] = None,
@@ -476,6 +478,12 @@ async def list_leads(
 ) -> dict:
     """Постраничный список лидов с фильтрацией и поиском."""
     from src.analytics.db_results import get_leads_admin, count_leads_admin
+
+    if request.method == "POST":
+        body = await request.json()
+        if not isinstance(body, dict) or not isinstance(body.get("search"), str):
+            raise HTTPException(status_code=422, detail="Ожидается строка поиска")
+        search = body["search"]
 
     kw = dict(
         event_id=event_id, event_name=event_name, event_year=event_year,

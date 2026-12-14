@@ -13,7 +13,7 @@ const ADMIN_LEGACY_TAB_KEY = 'krasmarafon_admin_active_tab';
 const ADMIN_TAB_FIELDS = {
     leads: {
         'leads-event-name': 'event', 'leads-year-filter': 'year', 'leads-distance-filter': 'distance',
-        'leads-dup-filter': 'dup', 'leads-suspicious-filter': 'suspicious', 'leads-search': 'q',
+        'leads-dup-filter': 'dup', 'leads-suspicious-filter': 'suspicious',
     },
     'age-groups': { 'ag-event-name': 'event', 'ag-distance': 'distance' },
     photos: { 'ph-event': 'event' },
