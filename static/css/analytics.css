@@ -437,8 +437,8 @@ h1 {
 .km-results-page .km-search-group { flex: 1 1 280px; }
 .km-results-page .km-select,
 .km-results-page .km-input { border: 2px solid var(--km-primary); font-size: 14px; min-height: 36px; }
-.km-results-page .km-select:focus-visible,
-.km-results-page .km-input:focus-visible { outline: 2px solid var(--km-primary); outline-offset: 2px; }
+.km-results-page .km-select:focus,
+.km-results-page .km-input:focus { border-color: #a71943; background: #fff5f7; box-shadow: none; }
 .km-results-page .km-btn-export {
   background: #fff;
   color: var(--km-primary);
