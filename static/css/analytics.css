@@ -490,7 +490,7 @@ h1 {
   .km-td { padding: 8px 5px; font-size: 12px; }
   .km-td--l { padding-left: 6px; }
   .km-results-page .km-search-group { flex-basis: 100%; }
-  .km-results-page .km-btn-export { margin-left: auto; }
+  .km-results-page .km-btn-export { width: 100%; justify-content: center; }
 
   /* Segments table — card layout on mobile, all data visible */
   .detail-splits-section { overflow-x: visible; padding: 8px 10px; }
