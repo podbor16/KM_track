@@ -89,13 +89,12 @@ body {
 /* ── Tracker wrapper (.tracker-container) ────────── */
 .tracker-container {
     display: flex;
-    gap: 14px;
+    gap: 16px;
     background: #fff;
     border-radius: 12px;
-    border: 2px solid var(--km-primary, #EE2D62);
-    box-shadow: 0 4px 15px rgba(238,45,98,.15);
-    padding: 14px;
-    margin-bottom: 14px;
+    border: 1px solid var(--km-border-light, #e0e0e0);
+    padding: 16px;
+    margin-bottom: 16px;
     isolation: isolate;
 }
 
@@ -118,9 +117,9 @@ body {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     min-width: 210px;
-    padding: 4px;
+    padding: 0;
 }
 
 /* ── Search ──────────────────────────────────────── */
@@ -131,16 +130,17 @@ body {
 
 .search-box input {
     width: 100%;
-    padding: 9px 11px;
+    padding: 10px 12px;
     border: 1px solid #ddd;
-    border-radius: 4px;
-    font-size: 13px;
+    border-radius: 8px;
+    font-size: 14px;
     font-family: var(--km-font-ui, 'Houschka Pro', Arial, sans-serif);
     outline: none;
 }
 
 .search-box input:focus {
     border-color: var(--km-primary, #EE2D62);
+    box-shadow: 0 0 0 2px rgba(238,45,98,.15);
 }
 
 .search-results {
@@ -150,6 +150,7 @@ body {
     border-radius: 4px;
     border: 1px solid #eee;
 }
+.search-results:empty { display: none; }
 
 /* ── Runner items in search results ─────────────── */
 .runner-item {
@@ -198,15 +199,15 @@ body {
     flex: 1;
     border: 1px solid #e0e0e0;
     border-radius: 8px;
-    background: #f9f9f9;
-    padding: 10px;
+    background: #fafafa;
+    padding: 12px;
     display: flex;
     flex-direction: column;
     min-height: 150px;
 }
 
 .selected-title {
-    font-weight: 700;
+    font-weight: 600;
     font-size: 13px;
     margin-bottom: 8px;
     border-bottom: 1px solid #ddd;
@@ -224,9 +225,10 @@ body {
 .count-container {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
     font-weight: normal;
     font-size: 13px;
+    color: var(--km-text-secondary, #666);
 }
 
 .limit-warning {
@@ -247,9 +249,9 @@ body {
 
 .empty-selection {
     text-align: center;
-    color: #999;
-    padding: 20px 0;
-    font-style: italic;
+    color: var(--km-text-secondary, #666);
+    padding: 20px 8px;
+    font-size: 13px;
 }
 
 /* ── Selected runner chips ───────────────────────── */
@@ -887,7 +889,7 @@ body {
     .controls-panel {
         order: 2;
         margin-top: 0;
-        padding: 12px;
+        padding: 0;
     }
 
     .controls-buttons { flex-direction: column; }

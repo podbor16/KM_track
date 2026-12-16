@@ -149,16 +149,12 @@
 
 .race-card-badge {
     position: absolute;
-    top: 12px;
-    left: 12px;
-    z-index: 2;
-    background: var(--km-bg-card);
-    color: var(--km-text-body);
-    padding: 6px 14px;
-    border-radius: var(--km-radius-btn);
-    font-size: 13px;
-    font-weight: 600;
-    box-shadow: var(--km-shadow);
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 /* Модальное окно */
@@ -460,6 +456,7 @@
         min-height: 250px;
     }
 }
+
 @media (max-width: 768px) {
     .back-button {
         padding: 0 20px;
@@ -501,5 +498,15 @@
         width: 28px;
         height: 28px;
         font-size: 24px;
+    }
+}
+
+@media (max-width: 480px) {
+    .race-cards-container {
+        grid-template-columns: 1fr;
+    }
+
+    .race-card {
+        height: 300px;
     }
 }

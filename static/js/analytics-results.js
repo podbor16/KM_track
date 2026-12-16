@@ -198,7 +198,6 @@ async function initResultsPage() {
     document.getElementById('eventResultsSelector').value = currentEvent;
     document.getElementById('yearResultsSelector').value  = currentYear;
     updateEventThemeColor();
-    updateEventBanner();
     updatePageTitle();
     resetSortStateForEvent();
     loadRunnersData();
@@ -268,9 +267,6 @@ async function switchEventResults(trigger) {
     // Обновляем цвет темы
     updateEventThemeColor();
 
-    // Меняем фоновую картинку баннера события
-    updateEventBanner();
-
     // Обновляем заголовок страницы
     updatePageTitle();
 
@@ -288,54 +284,7 @@ function updatePageTitle() {
     const distSel = document.getElementById('distanceFilter');
     const dist = distSel && distSel.value ? `, ${distSel.value}` : '';
     const subtitle = `${name} ${currentYear}${dist}`;
-    const subtitleStyle = _eventBannerVisible ? ' style="display:none"' : '';
-    title.innerHTML = `Результаты<br><span class="page-title-event"${subtitleStyle}>${subtitle}</span>`;
-    const bannerTitle = document.getElementById('eventBannerTitle');
-    if (bannerTitle) bannerTitle.textContent = subtitle;
-}
-
-// Видимость серого подзаголовка под h1 зависит от того, показан ли баннер
-// (проверяется асинхронной загрузкой картинки — см. updateEventBanner).
-// Флаг общий с updatePageTitle(): рендер результатов дёргает updatePageTitle()
-// уже ПОСЛЕ завершения загрузки баннера (порядок не гарантирован), поэтому
-// решение "показывать ли подзаголовок" нельзя принимать только в момент
-// onload/onerror картинки — оно должно применяться и при каждой
-// пересборке заголовка через innerHTML.
-let _eventBannerVisible = false;
-
-// Декоративный баннер события над тулбаром — показывается ТОЛЬКО если для
-// события реально есть фото в static/images/events/ (не у всех событий оно
-// есть). Наличие проверяется загрузкой картинки в браузере (Image()
-// onload/onerror), а не хардкод-списком — новое фото подхватится само.
-function updateEventBanner() {
-    const banner = document.getElementById('eventBanner');
-    if (!banner) return;
-    const eventDisplayName = eventNameMap[currentEvent] || '';
-    if (!eventDisplayName) {
-        banner.style.display = 'none';
-        _eventBannerVisible = false;
-        _setPageTitleSubtitleVisible(true);
-        return;
-    }
-    const imageUrl = KMUtils.versioned(`/static/images/events/${encodeURIComponent(KMUtils.eventDbName(currentEvent))}.png`);
-    const img = new Image();
-    img.onload = () => {
-        banner.style.backgroundImage = `url('${imageUrl}')`;
-        banner.style.display = '';
-        _eventBannerVisible = true;
-        _setPageTitleSubtitleVisible(false);
-    };
-    img.onerror = () => {
-        banner.style.display = 'none';
-        _eventBannerVisible = false;
-        _setPageTitleSubtitleVisible(true);
-    };
-    img.src = imageUrl;
-}
-
-function _setPageTitleSubtitleVisible(visible) {
-    const subtitle = document.querySelector('.page-title-event');
-    if (subtitle) subtitle.style.display = visible ? '' : 'none';
+    title.innerHTML = `Результаты<br><span class="page-title-event">${subtitle}</span>`;
 }
 
 // Функция загрузки данных
@@ -1124,18 +1073,20 @@ function renderResultsTable(runners) {
             ? `<span class="km-time-status">${statusLabel}</span>`
             : `<span class="km-time-net">${formatTime(runner.time_clear_finish) || '—'}</span>`;
         const [timeCol1, timeCol2] = cleanFirst ? [timeNetCell, timeGunCell] : [timeGunCell, timeNetCell];
+        const mobileSecondTime = withClean && !statusLabel
+            ? `<span class="km-time-secondary">${cleanFirst ? 'Офиц.' : 'Чистое'} ${timeCol2}</span>` : '';
         const rowBg = index % 2 === 0 ? 'km-td--even' : 'km-td--odd';
         const categoryCell = showGroup
-            ? `<td class="km-td km-td--l ${rowBg}">${KMUtils.normalizeCategory(runner.category) || '—'}</td>`
+            ? `<td class="km-td km-td--l km-category-cell ${rowBg}">${KMUtils.normalizeCategory(runner.category) || '—'}</td>`
             : '';
 
         row.innerHTML = `
             <td class="km-td ${rowBg}">${rankDisplay}</td>
             <td class="km-td ${rowBg}"><span class="km-bib">${KMUtils.bibLabel(runner.start_number, runner.is_elite, runner.is_pacer)}</span></td>
-            <td class="km-td km-td--l ${rowBg}"><div class="km-name-main">${fullName}</div>${checkpointLabel ? `<div class="km-name-sub">Отметка ${checkpointLabel}</div>` : ''}</td>
+            <td class="km-td km-td--l ${rowBg}"><div class="km-name-main">${fullName}</div>${showGroup ? `<div class="km-name-category">${KMUtils.normalizeCategory(runner.category) || '—'}</div>` : ''}${checkpointLabel ? `<div class="km-name-sub">Отметка ${checkpointLabel}</div>` : ''}</td>
             ${categoryCell}
-            <td class="km-td ${rowBg}">${timeCol1}</td>
-            ${withClean ? `<td class="km-td ${rowBg}">${timeCol2}</td>` : ''}
+            <td class="km-td km-primary-time-cell ${rowBg}">${timeCol1}${mobileSecondTime}</td>
+            ${withClean ? `<td class="km-td km-secondary-time-cell ${rowBg}">${timeCol2}</td>` : ''}
         `;
 
         const resultId = String(runner.id || '');
@@ -1282,7 +1233,7 @@ async function openDetailPanel(runnerRow, resultId) {
     // показывается — см. showGroup выше), фиксированное значение
     // оставляло панель уже таблицы, когда видимых колонок было 6.
     cell.colSpan = Array.from(document.querySelectorAll('#resultsTable thead th'))
-        .filter(th => th.style.display !== 'none').length;
+        .filter(th => getComputedStyle(th).display !== 'none').length;
     cell.innerHTML = buildDetailPanelHTML(runner);
     panelRow.appendChild(cell);
     runnerRow.insertAdjacentElement('afterend', panelRow);

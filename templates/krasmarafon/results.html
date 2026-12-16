@@ -30,7 +30,7 @@
 <body>
     {% include 'krasmarafon/header.html' %}
 
-    <div class="km-page">
+    <div class="km-page km-results-page">
       <h1 id="pageTitle">Результаты забега</h1>
 
       <div class="km-notice-preliminary">
@@ -39,10 +39,6 @@
           <path d="M12 9v4"/><path d="M12 17h.01"/>
         </svg>
         Результаты предварительные и могут измениться после завершения мероприятия
-      </div>
-
-      <div class="km-event-banner" id="eventBanner" style="display:none">
-        <span class="km-event-banner-title" id="eventBannerTitle"></span>
       </div>
 
       <div class="km-toolbar">
@@ -65,6 +61,16 @@
             <select id="yearResultsSelector" onchange="switchEventResults('year')" class="km-select km-select--year">
             </select>
           </div>
+          <div class="km-filter-pair">
+            <div class="km-filter-group" id="ageGroupFilterGroup">
+              <label class="km-label" for="ageGroupFilter">Возр. группа:</label>
+              <select id="ageGroupFilter" onchange="applyFilters()" class="km-select"></select>
+            </div>
+            <div class="km-filter-group" id="distanceFilterGroup">
+              <label class="km-label" for="distanceFilter">Дистанция:</label>
+              <select id="distanceFilter" onchange="applyFilters()" class="km-select"></select>
+            </div>
+          </div>
           <div class="km-filter-group">
             <label class="km-label" id="genderFilterLabel">Пол:</label>
             <div class="km-pills" id="genderFilter" data-value="" role="group" aria-labelledby="genderFilterLabel"></div>
@@ -74,16 +80,6 @@
             <label class="km-label" id="eliteFilterLabel">Элита:</label>
             <div class="km-pills" role="group" aria-labelledby="eliteFilterLabel">
               <button type="button" class="km-pill" id="eliteFilter" onclick="this.classList.toggle('active'); applyFilters()">Только элита</button>
-            </div>
-          </div>
-          <div class="km-filter-pair">
-            <div class="km-filter-group" id="ageGroupFilterGroup">
-              <label class="km-label" for="ageGroupFilter">Возр. группа:</label>
-              <select id="ageGroupFilter" onchange="applyFilters()" class="km-select"></select>
-            </div>
-            <div class="km-filter-group" id="distanceFilterGroup">
-              <label class="km-label" for="distanceFilter">Дистанция:</label>
-              <select id="distanceFilter" onchange="applyFilters()" class="km-select"></select>
             </div>
           </div>
         </div>

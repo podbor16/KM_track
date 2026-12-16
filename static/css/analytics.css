@@ -420,6 +420,51 @@ h1 {
   margin-top: -12px;
 }
 
+/* Results: keep the race context close to the data. Start-list styles stay intact. */
+.km-results-page h1 { margin-bottom: 20px; }
+.km-results-page .page-title-event {
+  display: block;
+  margin: 8px 0 0;
+  color: var(--km-text-body);
+  font-size: 20px;
+  font-weight: 400;
+}
+.km-results-page .km-filters { width: 100%; gap: 12px 16px; }
+.km-results-page .km-search-group { flex: 1 1 280px; }
+.km-results-page .km-select,
+.km-results-page .km-input { border: 1px solid var(--km-border-light); font-size: 14px; min-height: 36px; }
+.km-results-page .km-select:focus-visible,
+.km-results-page .km-input:focus-visible { outline: 2px solid var(--km-primary); outline-offset: 2px; }
+.km-results-page .km-pill { border: 1px solid var(--km-border-light); }
+.km-results-page .km-pill.active { border-color: var(--km-primary); }
+.km-results-page .km-btn-export {
+  background: #fff;
+  color: var(--km-primary);
+  border: 1px solid var(--km-primary);
+  box-shadow: none;
+  font-weight: 600;
+}
+.km-results-page .km-btn-export:hover { background: #fff5f7; box-shadow: none; transform: none; }
+.km-results-page .km-btn-export:focus-visible { outline: 2px solid var(--km-primary); outline-offset: 2px; }
+.km-results-page .km-table-wrap { border: 1px solid var(--km-border-light); box-shadow: none; }
+#resultsTable .km-th {
+  background: #f4f4f4;
+  color: var(--km-text-secondary);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+#resultsTable .km-th--sort:hover { background: #eaeaea; }
+#resultsTable .km-bib,
+#resultsTable .km-time-gun,
+#resultsTable .km-time-net { color: var(--km-text-body); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+#resultsTable .km-rank-medal { box-shadow: none; font-weight: 600; }
+#resultsTable .km-rank-num { font-weight: 600; }
+#resultsTable .km-name-category,
+#resultsTable .km-time-secondary { display: none; }
+.km-results-page .detail-time-big--gun,
+.km-results-page .detail-time-big--net { color: var(--km-text-body); font-variant-numeric: tabular-nums; }
+
 /* ── Mobile ──────────────────────────────────────── */
 @media (max-width: 640px) {
   .km-page { padding: 12px; margin: 8px; border-radius: 8px; }
@@ -429,23 +474,28 @@ h1 {
   .detail-time-col--gun { border-right: none; border-bottom: 1px solid #eee; }
   .detail-time-big { font-size: 22px; }
 
-  /* Fit results table in viewport so detail panel doesn't overflow */
+  /* Keep both times and the optional category readable without extra columns. */
   #resultsTable { table-layout: fixed; }
-  #resultsTable .km-th:nth-child(1),
-  #resultsTable .km-td:nth-child(1) { width: 38px; }
+  #resultsTable .km-th:first-child,
+  #resultsTable .km-td:first-child { width: 42px; }
   #resultsTable .km-th:nth-child(2),
-  #resultsTable .km-td:nth-child(2) { width: 34px; }
-  #resultsTable .km-th:nth-child(4),
-  #resultsTable .km-td:nth-child(4) { width: 76px; }
-  #resultsTable .km-th:nth-child(5),
-  #resultsTable .km-td:nth-child(5) { width: 76px; }
+  #resultsTable .km-td:nth-child(2) { width: 38px; }
+  #resultsTable .km-primary-time-cell,
+  #thTimeCol1 { width: 88px; }
+  #resultsTable .km-category-cell,
+  #thCategory,
+  #resultsTable .km-secondary-time-cell,
+  #thTimeCol2 { display: none !important; }
+  #resultsTable .km-name-category,
+  #resultsTable .km-time-secondary { display: block; color: var(--km-text-secondary); font-size: 11px; line-height: 1.3; }
+  #resultsTable .km-time-secondary { margin-top: 3px; white-space: nowrap; }
+  #resultsTable #thTimeCol1 { font-size: 0; }
+  #resultsTable #thTimeCol1::after { content: 'Время'; font-size: 11px; }
   .km-th { padding: 10px 5px; font-size: 9px; }
-  /* "ЧИСТОЕ ВРЕМЯ"/"ОФИЦ. ВРЕМЯ" в фикс. 76px-колонке не помещаются в одну
-     строку без переноса — буквы обрезались/наезжали на соседний заголовок
-     (nowrap не режет и не переносит, просто визуально вылезает наружу). */
-  #thTimeCol1, #thTimeCol2 { white-space: normal; line-height: 1.25; }
   .km-td { padding: 8px 5px; font-size: 12px; }
   .km-td--l { padding-left: 6px; }
+  .km-results-page .km-search-group { flex-basis: 100%; }
+  .km-results-page .km-btn-export { margin-left: auto; }
 
   /* Segments table — card layout on mobile, all data visible */
   .detail-splits-section { overflow-x: visible; padding: 8px 10px; }

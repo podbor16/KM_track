@@ -56,7 +56,7 @@
             <div class="controls-panel">
                 <!-- Поисковая строка и результаты -->
                 <div class="search-box">
-                    <input type="text" id="searchInput" placeholder="Поиск по номеру или фамилии...">
+                    <input type="text" id="searchInput" aria-label="Поиск участника" placeholder="Номер или фамилия">
                     <div class="search-results" id="searchResults"></div>
                 </div>
 
@@ -65,7 +65,7 @@
                     <div class="selected-title">
                         <div class="title-text">Отслеживаемые участники</div>
                         <div class="count-container">
-                            (<span id="selectedCount">0</span>/ 5 )
+                            <span id="selectedCount">0</span> из 5
                             <span id="selection-limit-warning" class="limit-warning" style="display: none;">
                                 Достигнут лимит!
                             </span>
