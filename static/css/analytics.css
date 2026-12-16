@@ -421,8 +421,8 @@ h1 {
 }
 
 /* Results: show each race's own artwork without pushing the table below the fold. */
-.km-results-heading { display: flex; align-items: center; justify-content: center; gap: 20px; margin-bottom: 20px; }
-.km-results-logo { width: 116px; height: 116px; border-radius: var(--km-radius-card); object-fit: cover; flex: none; }
+.km-results-heading { display: flex; align-items: center; justify-content: center; gap: 24px; margin-bottom: 20px; }
+.km-results-logo { width: 320px; height: 180px; border-radius: var(--km-radius-card); object-fit: cover; flex: none; }
 .km-results-page h1 { margin: 0; text-align: left; }
 .km-results-page .page-title-event {
   display: block;
@@ -457,10 +457,10 @@ h1 {
 
 /* ── Mobile ──────────────────────────────────────── */
 @media (max-width: 640px) {
-  .km-results-heading { gap: 12px; }
-  .km-results-logo { width: 88px; height: 88px; }
-  .km-results-page h1 { font-size: 24px; }
-  .km-results-page .page-title-event { font-size: 16px; }
+  .km-results-heading { flex-direction: column; gap: 12px; }
+  .km-results-logo { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  .km-results-page h1 { font-size: 24px; text-align: center; }
+  .km-results-page .page-title-event { font-size: 16px; text-align: center; }
   .km-page { padding: 12px; margin: 8px; border-radius: 8px; }
   .km-toolbar { gap: 6px; }
   .km-input { min-width: 0; }
