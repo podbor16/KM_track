@@ -287,7 +287,9 @@ function updatePageTitle() {
     title.innerHTML = `Результаты<br><span class="page-title-event">${subtitle}</span>`;
     const logo = document.getElementById('eventLogo');
     if (logo && logo.dataset.event !== currentEvent) {
-        logo.src = KMUtils.versioned(`/static/images/events/logo1x1/${encodeURIComponent(KMUtils.eventDbName(currentEvent))}.png`);
+        const imageName = encodeURIComponent(KMUtils.eventDbName(currentEvent));
+        logo.src = KMUtils.versioned(`/static/images/events/${imageName}.png`);
+        document.getElementById('eventLogoMobile').srcset = KMUtils.versioned(`/static/images/events/logo1x1/${imageName}.png`);
         logo.dataset.event = currentEvent;
     }
 }
