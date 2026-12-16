@@ -285,6 +285,11 @@ function updatePageTitle() {
     const dist = distSel && distSel.value ? `, ${distSel.value}` : '';
     const subtitle = `${name} ${currentYear}${dist}`;
     title.innerHTML = `Результаты<br><span class="page-title-event">${subtitle}</span>`;
+    const logo = document.getElementById('eventLogo');
+    if (logo && logo.dataset.event !== currentEvent) {
+        logo.src = KMUtils.versioned(`/static/images/events/logo1x1/${encodeURIComponent(KMUtils.eventDbName(currentEvent))}.png`);
+        logo.dataset.event = currentEvent;
+    }
 }
 
 // Функция загрузки данных
