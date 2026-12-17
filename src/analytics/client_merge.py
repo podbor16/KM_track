@@ -199,8 +199,3 @@ def recompute_aggregates(cur, ids):
         SET c.count_leads = COALESCE(l.n, 0), c.total_amount = COALESCE(l.s, 0), c.last_lead_id = l.mx,
             c.first_lead_date = l.mn, c.last_lead_date = l.md, c.last_result_id = r.r
         WHERE c.id IN ({ph})""")
-    cur.execute(f"""
-        UPDATE clients c
-        JOIN leads l ON l.id = (SELECT x.id FROM leads x WHERE x.client_id = c.id ORDER BY x.created_at, x.id LIMIT 1)
-        SET c.first_event_id = l.event_id, c.first_event_name = l.event_name
-        WHERE c.id IN ({ph})""")
