@@ -106,6 +106,8 @@ FROM results r JOIN events e ON e.id = r.event_id
 WHERE r.race_status <> 'Not started'
 GROUP BY r.client_id;
 
+ALTER TABLE tmp_first_start_dates ADD PRIMARY KEY (client_id);
+
 CREATE TEMPORARY TABLE tmp_first_starts AS
 SELECT d.client_id,
        IF(COUNT(DISTINCT r.event_id) = 1, MIN(r.event_id), NULL) event_id
@@ -113,6 +115,8 @@ FROM tmp_first_start_dates d
 JOIN results r ON r.client_id = d.client_id AND r.race_status <> 'Not started'
 JOIN events e ON e.id = r.event_id AND e.event_date = d.first_date
 GROUP BY d.client_id;
+
+ALTER TABLE tmp_first_starts ADD PRIMARY KEY (client_id);
 
 SELECT COUNT(*) AS first_day_ties FROM tmp_first_starts WHERE event_id IS NULL;
 
